@@ -109,6 +109,7 @@ Strictly adhere to the following conversion table:
 | Emojis in UI (e.g., 💊, 🏠, ⚠️, 🎉, 👤, 📦) | Material Vector Icons (`Icons.*`, Material Symbols XML) | **ABSOLUTE BAN ON EMOJIS IN APPS** |
 | Inline search bar/pill inside screen body or `LazyColumn` (e.g. below title or Bento KPI strip) | `SparkTopAppBar` (Search mode) + `AppSearchView` | Search MUST ALWAYS live in `SparkTopAppBar` and stay persistent across all top-level screens whenever any screen uses search |
 | `tween(...)`, `keyframes(...)`, hardcoded `spring(...)`, or un-animated `NavDisplay` | `MaterialTheme.motionScheme.*` springs + `rememberSparkNavTransitions` | All 6 `MotionScheme.expressive()` tokens are `SpringSpec`s; every screen transition MUST use them across `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` |
+| `CenterAlignedTopAppBar` or centering the title in `SparkTopAppBar` | `SparkTopAppBar` Title mode with `horizontalAlignment = Alignment.Start` | Title fallback MUST always be left/start-aligned (never centered), especially when no leading menu/icon is present |
 
 > **🚫 ABSOLUTE BAN ON EMOJIS IN APPLICATIONS (Zero Emoji Policy):**
 > Inserting emoji characters or symbols anywhere in the application's user interface is strictly prohibited (whether in Compose layout files, `strings.xml`, titles, descriptions, buttons, cards, chips, notifications, or empty states). Any iconic or visual concept must be represented **EXCLUSIVELY** via official Material vector icons (`androidx.compose.material.icons.*` or vector XML Material Symbols).
@@ -221,6 +222,7 @@ fun flexFont(
 val FlexHeroNumericFont = flexFont(weight = 820, width = 115f, roundness = 100f)
 val FlexHeadlineFont = flexFont(weight = 750, width = 108f, roundness = 80f)
 val FlexAppBarTitleFont = flexFont(weight = 650, width = 104f, roundness = 65f)
+val FlexSearchBarFont = flexFont(weight = 520, width = 104f, roundness = 75f)
 val FlexSubheadingFont = flexFont(weight = 600, width = 102f, roundness = 60f)
 val FlexDateSelectedFont = flexFont(weight = 850, width = 112f, roundness = 100f)
 val FlexDateUnselectedFont = flexFont(weight = 480, width = 100f, roundness = 0f)
@@ -235,6 +237,7 @@ object ExpressiveType {
     val heroMedium = TextStyle(fontFamily = FlexStatValueFont, fontSize = 28.sp, lineHeight = 34.sp)
     val greetingHeadline = TextStyle(fontFamily = FlexHeadlineFont, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.2).sp)
     val appBarTitle = TextStyle(fontFamily = FlexAppBarTitleFont, fontSize = 23.sp, lineHeight = 28.sp, letterSpacing = (-0.15).sp)
+    val searchBarPlaceholder = TextStyle(fontFamily = FlexSearchBarFont, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.1.sp)
     val dateStripSelected = TextStyle(fontFamily = FlexDateSelectedFont, fontSize = 20.sp, lineHeight = 24.sp)
     val dateStripUnselected = TextStyle(fontFamily = FlexDateUnselectedFont, fontSize = 17.sp, lineHeight = 22.sp)
     val clockTag = TextStyle(fontFamily = FlexClockTimeFont, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.2.sp)
@@ -300,8 +303,8 @@ In the High-Impact Style, the navigation bar adopts the Floating Pill Dock struc
 2. **Dynamic Icon on Click (Animated Entry Only on Selected Tab):**
    * Tab **NOT Selected**: Displays **STRICTLY TEXT ONLY** for the section (no icon visible!). Color: `onSurfaceVariant`.
    * Tab **SELECTED**: Enclosed within an active pill (`surfaceContainerHighest` or `secondaryContainer`). The section icon **APPEARS ONLY WHEN CLICKED**, positioned to the left of the text label.
-3. **Native M3 Expressive Animations (MotionScheme Physics):**
-   * Icon appearance/disappearance and pill resizing use native `MaterialTheme.motionScheme` tokens (`fastSpatialSpec()` for spatial expansion/resizing and `fastEffectsSpec()` for color/alpha transitions).
+3. **Native M3 Expressive Animations (Single Clamped `selectionFraction` Physics):**
+   * Drive both horizontal pill padding (`14.dp + 4.dp * clampedFraction`) and the icon slot width (`28.dp * clampedFraction`) from a single `selectionFraction` animated with `MaterialTheme.motionScheme.defaultSpatialSpec<Float>()` and clamped (`coerceIn(0f, 1f)`). Inside `Box(Modifier.width(28.dp * clampedFraction).height(20.dp).clipToBounds(), Alignment.CenterEnd)`, render `Row(Modifier.requiredWidth(28.dp))` with `Icon(20.dp)` animated via `Modifier.graphicsLayer` (`fastSpatialSpec<Float>()` scale `0.65f -> 1f`, `defaultEffectsSpec<Float>()` alpha) and `Spacer(8.dp)`. Never use `.animateContentSize` on the outer dock `Row`, `AnimatedVisibility(expandHorizontally)` on the icon slot, or dynamic `FontWeight` switching (keep `FontWeight.Normal`, `maxLines = 1`, `softWrap = false`) so the dock never bounces or clips on overshoot.
 4. **Expressive Navigation Bar Disappearance / Reappearance Animation (Slide Down + Fade Out with Motion-Physics Spring):**
    * When the `ExpressiveImpactNavigationBar` (or the navigation bar in general) hides—for instance when entering secondary/detail screens, full-screen views, or when scrolling down (`adaptive` skill Step 2.1)—and reappears, it **MUST** animate using `AnimatedVisibility` with a downward vertical slide (`slideOutVertically` / `slideInVertically`) paired with `fadeOut` / `fadeIn` driven by bouncy/spring **M3 Expressive Motion-Physics**:
      - **Disappearance (`exit`):** `slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { fullHeight -> fullHeight }) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())`
@@ -313,8 +316,8 @@ In the High-Impact Style, the navigation bar adopts the Floating Pill Dock struc
 6. **Floating Overlay Rule (Zero Gradient, Zero Hard Boxes & Edge-to-Edge):**
    * The floating dock container sits directly over the content without a background gradient overlay, extending through the navigation bar insets (`.navigationBarsPadding()`).
    * **Critical Overlay Rule:** `NavDisplay` MUST use `Modifier.fillMaxSize()` WITHOUT `Modifier.padding(bottom = innerPadding.calculateBottomPadding())` so child screens draw edge-to-edge behind the floating dock. Never clip `NavDisplay` at the top of the dock, which would create an artificial solid opaque rectangular box.
-7. **Section-to-Section Transition (M3 Expressive Spring Fade-Through + Subtle Scale):**
-   * Switching between top-level navigation bar sections in `NavDisplay` uses an asymmetric **M3 Expressive spring fade-through with subtle scale** (`fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(0.96f, MaterialTheme.motionScheme.defaultSpatialSpec())` togetherWith `fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())`, with `targetContentZIndex = 1f` and `SizeTransform(clip = false)`), applied consistently across `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` via ancestor-based `isTopLevelTabSwitch` (handled automatically by `rememberSparkNavTransitions`). This eliminates mid-fade background bleed-through and prevents nested-tab or back-swipe slide glitches.
+7. **Section-to-Section Transition (Single `MainTabsRoute` + `AnimatedContent` with M3 Expressive Spring Fade-Through + Scale):**
+   * Top-level tabs MUST be hosted inside a single `MainTabsRoute` entry in `NavDisplay` (Section 18 & 19) using `AnimatedContent(targetState = selectedTab, transitionSpec = { navTransitions.tabContentTransform })` (`fadeIn(defaultEffectsSpec) + scaleIn(0.95f, defaultSpatialSpec)` togetherWith `fadeOut(fastEffectsSpec)`, `targetContentZIndex = 1f`, `SizeTransform(clip = false)`). Keeping `SparkTopAppBar` stationary in `MainTabsRoute`'s single `Scaffold` (with contextual `SparkTopBarAction(visible = ...)`) prevents duplicating/scaling the search bar and eliminates `NavDisplay` `isPop` Z-order ghosting. When separate top-level `NavKey`s are used, `rememberSparkNavTransitions` inspects `(scene.previousEntries + scene.entries)` across all 3 `NavDisplay` specs.
 
 ### 9.3 Fixed Expressive Bottom Action Button (Single Primary Action on Secondary Screens)
 
@@ -422,14 +425,14 @@ IconButton(
 
 * **Three-Slot Structure (`72.dp` height, full width):**
   * **Leading (Optional Menu Outside Search Bar):** A standalone `Icons.Rounded.Menu` `IconButton` (`48.dp`, `onSurface`, outside the search pill) rendered **ONLY** when the app or screen actually provides a navigation drawer/menu (`onMenuClick != null`). **STRICT PROHIBITION:** Never add or fabricate a menu button if the screen has no drawer/menu. (Second-level screens and Settings use `SparkSecondaryTopAppBar` with `CircularBackButton`).
-  * **Center — Search Mode (when search is available):** A full pill (`CircleShape`, fixed height `56.dp`) with container color `MaterialTheme.colorScheme.surfaceContainerHigh` and clean text-only placeholder (`bodyLarge`, `onSurfaceVariant`, no icon inside the pill).
+  * **Center — Search Mode (when search is available):** A full pill (`CircleShape`, fixed height `56.dp`) with container color `MaterialTheme.colorScheme.surfaceContainerHigh` and clean text-only placeholder (`ExpressiveType.searchBarPlaceholder` using `FlexSearchBarFont`, `onSurfaceVariant`, no icon inside the pill).
     * **Mandatory Contextual Localized Placeholder (EN + IT):** The placeholder MUST always state `"Search <domain items>"` in English (`res/values/strings.xml`, e.g., `"Search recipes"`, `"Search notes"`) and `"Cerca <elementi>"` in Italian (`res/values-it/strings.xml`, e.g., `"Cerca ricette"`, `"Cerca note"`). Never use a generic `"Search..."` / `"Cerca..."`.
-  * **Center — Title Fallback Mode (only for top-level screens when the entire app has no search):** Replace the search pill with the app name (root/home) or screen name rendered in restrained expressive typography (`ExpressiveType.appBarTitle`, `FlexAppBarTitleFont` `wght = 650, wdth = 104f, ROND = 65f`, `23.sp`, without extra `FontWeight.Bold`), with an optional subtle `subtitle` (`labelSmall`, `primary`). Second-level screens and Settings use `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`).
-  * **Trailing — Connected Action Button Group (`SparkTopBarActionGroup`):** Up to `3` right-aligned tonal `48.dp × 48.dp` icon buttons (`surfaceContainerHigh` / `onSurface`, or `secondaryContainer` / `onSecondaryContainer` when `isActive = true`) separated by `2.dp` spacing. When `actions.size == 1`, the button renders as a `48.dp` circle; when `actions.size >= 2`, outer ends use `24.dp` radius and inner corners use `8.dp` (morphing smoothly via `MaterialTheme.motionScheme.fastSpatialSpec()` on press or active state).
-    * **Rightmost `+` Add Action on Secondary Tabs:** On screens other than the first tab of the bottom navigation bar, if the primary add action simply adds a single item (rather than expanding a `FloatingActionButtonMenu`), move it out of a floating FAB into `SparkTopBarActionGroup` as `Icons.Rounded.Add`, strictly in the **rightmost (last)** slot of `actions`. Keep a floating FAB on the first tab or when an expandable `FloatingActionButtonMenu` is required.
+  * **Center — Title Fallback Mode (only for top-level screens when the entire app has no search):** Replace the search pill with the app name (root/home) or screen name rendered in restrained expressive typography (`ExpressiveType.appBarTitle`, `FlexAppBarTitleFont` `wght = 650, wdth = 104f, ROND = 65f`, `23.sp`, without extra `FontWeight.Bold`), with an optional subtle `subtitle` (`labelSmall`, `primary`). **Start/Left-Aligned (NEVER Centered):** When the search bar is not shown—especially when there is no leading element on the left (such as a menu icon)—the title MUST sit on the **left (`Alignment.Start`, `16.dp` start edge)**, **NEVER centered** horizontally (never use `CenterAlignedTopAppBar`). Second-level screens and Settings use `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`).
+  * **Trailing — Connected Action Button Group (`SparkTopBarActionGroup`):** Up to `3` right-aligned tonal `48.dp × 48.dp` icon buttons (`surfaceContainerHigh` / `onSurface`, or `secondaryContainer` / `onSecondaryContainer` when `isActive = true`) separated by `2.dp` spacing between **visible** items. Outer `24.dp` and inner `8.dp` corner radii are computed over **visible actions only** (`SparkTopBarAction.visible`), morphing smoothly via `fastSpatialSpec<Dp>()` + `AnimatedVisibility(expandHorizontally/shrinkHorizontally)` as contextual actions appear/disappear (so hidden actions occupy `0.dp` and a single visible action becomes a `48.dp` circle).
+    * **Rightmost `+` Add Action on Secondary Tabs:** On screens other than the first tab of the bottom navigation bar, if the primary add action simply adds a single item (rather than expanding a `FloatingActionButtonMenu`), move it out of a floating FAB into `SparkTopBarActionGroup` as `Icons.Rounded.Add` with `visible = (selectedTab == targetTab)`, strictly in the **rightmost (last)** slot of `actions`. Keep a floating FAB on the first tab or when an expandable `FloatingActionButtonMenu` is required.
 * **Strict Top-Bar Placement & App-Wide Persistence:**
   * **Absolute Ban on Inline Search Bars:** Search MUST ALWAYS reside exclusively in the center slot of `SparkTopAppBar`. Placing an inline search field or pill inside the scrollable screen body (such as below a page title, below Bento KPI cards, or inside a `LazyColumn`) is strictly forbidden.
-  * **Persistent Promotion Across All Top-Level Screens:** If search is needed anywhere in the application—even if it originally belongs to a secondary tab or sub-section (e.g., an Inventory or Catalog tab)—promote it to a **persistent app-wide search bar** inside `SparkTopAppBar` across **every top-level screen** of the app (sharing hoisted search state and `AppSearchView`, while each screen still owns its own `Scaffold` per Section 18). Any section heading or `ContextualGreetingHeader` renders in the content body below `SparkTopAppBar`.
+  * **Persistent Promotion Across All Top-Level Screens:** If search is needed anywhere in the application—even if it originally belongs to a secondary tab or sub-section (e.g., an Inventory or Catalog tab)—promote it to a **persistent app-wide search bar** inside `SparkTopAppBar` across **every top-level screen** of the app (hosted once in `MainTabsRoute`'s single `Scaffold` with shared `AppSearchView`, while tab composables receive `listState` and `contentPadding`). Any section heading or `ContextualGreetingHeader` renders in the content body below `SparkTopAppBar`.
 * **Mandatory Full-Screen SearchView Expansion (`AppSearchView`):**
   * Tapping the search pill must expand a full-screen modal search view featuring: automatic keyboard focus on open (`FocusRequester.requestFocus()` + `keyboardController.show()` without requiring a second tap), top-left circular back button, active text field with Clear button (`Icons.Rounded.Close`), `HorizontalDivider`, recent search history (`Icons.Rounded.History`), live filtered results grouped in cards, automatic handling of the system back gesture (`NavigationBackHandler` or `BackHandler`), and standard M3 Expressive effects transition (`MaterialTheme.motionScheme.fastEffectsSpec()`).
 * **Inviolable Height Rule:** Never compress a `TopAppBar`. Respect standard M3 height metrics (`72.dp` for `SparkTopAppBar` with internal `56.dp` pill, `112.dp` expanded / `136.dp` with subtitle collapsing to `64.dp` for `MediumFlexibleTopAppBar` / `SparkSecondaryTopAppBar`, `64.dp` for standard `TopAppBar`, `152.dp` only for explicit `LargeTopAppBar`).
@@ -463,10 +466,11 @@ In Material 3 Expressive, **every screen transition and UI animation MUST use ph
      ) { ... }
      ```
 4. **Mandatory Screen & Navigation Bar Transition Rules (Zero Glitches):**
-   * **Every Screen Animated via `rememberSparkNavTransitions(topLevelRoutes)`:** Every `NavDisplay` MUST wire `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` (plus `modalMetadata` for vertical modal screens) driven by `MaterialTheme.motionScheme` springs. Never leave `NavDisplay` with unconfigured defaults or partial specs.
-   * **Ancestor-Based Tab-Switch Detection (`isTopLevelTabSwitch`):** Never check only `entries.lastOrNull() in topLevelRoutes` (which breaks when a tab holds nested detail screens) and never omit `predictivePopTransitionSpec` (which breaks "exit through home" back swipes from secondary tabs). `isTopLevelTabSwitch` inspects the last top-level ancestor in `initialState` and `targetState` across all 3 specs (`transitionSpec`, `popTransitionSpec`, `predictivePopTransitionSpec`).
-   * **Explicit Z-Index & Unclipped Bounds:** Always set `SizeTransform(clip = false)` so spring overshoot is never clipped, `targetContentZIndex = 1f` on forward push and tab switches, and `targetContentZIndex = -1f` on backward pop/predictive pop so the departing screen slides cleanly over the revealing parent.
-   * **Smooth Pill Padding & Double-Tap Guard:** In `ExpressiveImpactNavigationBar`, animate horizontal pill padding with `animateDpAsState(..., fastSpatialSpec<Dp>())` alongside `expandHorizontally(expandFrom = Alignment.Start)` so the pill never snaps on frame 1; guard push callbacks (`if (backStack.lastOrNull() != route) ...`) to prevent duplicate screen pushes.
+   * **Single `MainTabsRoute` + `AnimatedContent` + Stationary Top & Bottom Bars:** In multi-tab apps, host all top-level tabs inside a single `MainTabsRoute` entry in `NavDisplay` with one `Scaffold` + fixed `SparkTopAppBar` (plus contextual `SparkTopBarAction(visible = ...)` and hoisted per-tab `LazyListState`s) and switch tab bodies via `AnimatedContent(targetState = selectedTab, transitionSpec = { navTransitions.tabContentTransform })`. Keep `ExpressiveImpactNavigationBar` outside `NavDisplay` (`visible = isTopLevelDestination && !isSearchExpanded`). Add `BackHandler(enabled = backStack.size == 1 && selectedTab != firstTab && !isSearchExpanded) { selectedTab = firstTab }`.
+   * **Every Screen Animated via `rememberSparkNavTransitions(topLevelRoutes)` + Direct `sizeTransform`:** Every `NavDisplay` MUST pass `sizeTransform = navTransitions.sizeTransform` (`SizeTransform(clip = false)`) directly on `NavDisplay`, and wire `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` (plus `modalMetadata` for vertical modal screens) driven by `MaterialTheme.motionScheme` springs.
+   * **Ancestor-Based Tab-Switch Detection (`isTopLevelTabSwitch` with `previousEntries + entries`):** When separate top-level `NavKey`s are used, read `(scene.previousEntries + scene.entries)` because `SinglePaneScene.entries` only contains the single top entry, and evaluate `isTopLevelTabSwitch` across all 3 specs (`transitionSpec`, `popTransitionSpec`, `predictivePopTransitionSpec`).
+   * **Explicit Z-Index & Pre-Warmed Tab ViewModels:** Set `targetContentZIndex = 1f` on forward push and tab switches, and `targetContentZIndex = -1f` on backward pop/predictive pop. Hoist top-level tab ViewModels in the tabs container with `SharingStarted.Eagerly`, `isLoading = true` initial state, and `!uiState.isLoading` guards on empty states so tab switches never flash empty states or zero counters.
+   * **Jitter-Free Pill Dock & Double-Tap Guard:** In `ExpressiveImpactNavigationBar`, use a single clamped `selectionFraction` (`defaultSpatialSpec<Float>()`) for both horizontal padding and clipped icon slot width (`28.dp * clampedFraction`, `requiredWidth(28.dp)`, `graphicsLayer` scale/alpha) with zero `.animateContentSize` on the outer `Row` and zero dynamic `FontWeight`; guard push callbacks (`if (backStack.lastOrNull() != route) ...`) to prevent duplicate screen pushes.
    * **Predictive Back Gesture Animations (`navigation-event/SKILL.md`):** Rely on `rememberSparkNavTransitions` / `predictivePopTransitionSpec` for destinations, and `NavigationBackHandler` + `rememberNavigationEventState` for custom overlay predictive back animations.
    * **Performance Phase Deferral (`jetpack-compose-performance/references/animation.md`):**
      - Defer animated alpha, scale, and rotation reads to the Draw phase via `Modifier.graphicsLayer { alpha = animatedAlpha; scaleX = ... }`.
@@ -519,17 +523,17 @@ Every application must feature an official adaptive launcher icon derived from t
 2. **Zero Hardcoded Colors, Strings, or Container Alpha:** Did you use only `MaterialTheme.colorScheme.<role>` (without `.copy(alpha = ...)` on containers) and `stringResource(R.string.*)` (EN + IT)?
 3. **Zero Emoji Policy:** Did you ensure complete absence of emoji characters across Compose code and `strings.xml`, using Material vector icons exclusively?
 4. **3-FAB System Rule & Secondary-Tab Add:** Did you use `MediumFloatingActionButton` (`68dp`, `20.dp` squircle, `30.dp` icon) as the default without text, and on secondary navigation bar tabs (other than the first tab) move simple single-item add actions (not `FloatingActionButtonMenu`) to the **rightmost** `+` button in `SparkTopBarActionGroup`?
-5. **Archetype Navigation Bar & Disappearance Animation:** Classic Style $\rightarrow$ `NavigationBar` (3–5 tabs, `surfaceContainerLow` container). High-Impact Style $\rightarrow$ `ExpressiveImpactNavigationBar` (max 4 tabs, no fallback, animated icon + `animateDpAsState` pill padding on click using `fastSpatialSpec()`, no background gradient, M3 Expressive Spring Fade-Through + Subtle Scale on tab switches via `rememberSparkNavTransitions`, and downward slide via `slideOutVertically { it } + fadeOut` with `MaterialTheme.motionScheme.defaultSpatialSpec()`).
+5. **Archetype Navigation Bar & Disappearance Animation:** Classic Style $\rightarrow$ `NavigationBar` (3–5 tabs, `surfaceContainerLow` container). High-Impact Style $\rightarrow$ `ExpressiveImpactNavigationBar` (max 4 tabs, no fallback, clamped `selectionFraction` with `defaultSpatialSpec<Float>()` + `clipToBounds` + `requiredWidth(28.dp)` + `graphicsLayer` icon scale/alpha, zero `.animateContentSize` on outer `Row`, zero background gradient, `MainTabsRoute` + `AnimatedContent` tab switch with `0.95f` spring scale + fade, and downward slide via `slideOutVertically { it } + fadeOut` with `MaterialTheme.motionScheme.defaultSpatialSpec()`).
 6. **Single-Action Secondary Screens:** If a secondary or detail page has a single primary action (e.g., "Start cooking!"), did you implement `ExpressivePrimaryActionButton` with the soft vertical gradient overlay mask?
 7. **Edge-to-Edge & System Bars (Zero Black Boxes):** Did you set `window.isNavigationBarContrastEnforced = false` in `MainActivity` for SDK 29+ and wrap the root in `Surface(color = MaterialTheme.colorScheme.surface)`?
 8. **Typography:** Did you verify local Google Sans Flex (`res/font/google_sans_flex.ttf`), all 30 M3 styles (`*Emphasized`), and `ExpressiveType` for the High-Impact Style?
 9. **Dashboard & Lists:** Did you include a contextual Header, Bento Grid, `GroupedListCard` with `HorizontalDivider(color = outlineVariant)`, and zero custom `Canvas` waves?
-10. **Default `SparkTopAppBar` & `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`):** Did you use `SparkTopAppBar` with `SparkTopBarActionGroup` (`48.dp` connected buttons, keeping any secondary-tab simple `+` add action strictly rightmost) on top-level screens, and `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar` with `exitUntilCollapsedScrollBehavior()`, `nestedScroll`, and `CircularBackButton` in `surfaceContainerHigh`) as the default on all second-level screens and Settings?
-11. **Search Bar Placement, App-Wide Persistence & SearchView:** Are there zero inline search bars inside screen bodies (`LazyColumn`, under titles, or below Bento KPI cards), does search always live in `SparkTopAppBar` (`56.dp` `surfaceContainerHigh` pill with contextual EN+IT placeholder opening `AppSearchView`), and—when any tab/screen uses search—is `SparkTopAppBar` Search mode persistent across all top-level screens?
+10. **Default `SparkTopAppBar` & `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`):** Did you use `SparkTopAppBar` once inside `MainTabsRoute` with contextual `SparkTopBarAction(visible = ...)` (`48.dp` connected buttons morphing smoothly, keeping any secondary-tab simple `+` add action strictly rightmost), `FlexSearchBarFont` on the search placeholder, left/start-aligned title (`Alignment.Start`, NEVER centered) when search is unavailable, no unsolicited menu button, and `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar` with `exitUntilCollapsedScrollBehavior()`, `nestedScroll`, and `CircularBackButton` in `surfaceContainerHigh`) as the default on all second-level screens and Settings?
+11. **Search Bar Placement, App-Wide Persistence & SearchView:** Are there zero inline search bars inside screen bodies (`LazyColumn`, under titles, or below Bento KPI cards), does search always live in `SparkTopAppBar` (`56.dp` `surfaceContainerHigh` pill with contextual EN+IT placeholder opening `AppSearchView`), and—when any tab/screen uses search—is `SparkTopAppBar` Search mode hosted persistently in `MainTabsRoute` across all top-level tabs?
 12. **Settings & Spark! Section:** Is the Settings screen present with `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`) and the mandatory closing card `"Realizzata con Spark!"` / `"Built with Spark!"` with the 3 GitHub links?
-13. **Multi-Level Scaffold & Navigation 3:** Does the root `Scaffold` contain only the bottom bar/snackbar (with `contentWindowInsets = WindowInsets(0.dp)`), with `NavDisplay` taking `Modifier.fillMaxSize()` behind the floating bar (without `Modifier.padding(bottom = ...)`), while each destination screen manages its own `Scaffold` and uses `contentPadding` for scrollable lists?
+13. **Multi-Level Scaffold & Navigation 3:** Is the bottom bar/snackbar outside `NavDisplay` (`visible = isTopLevelDestination && !isSearchExpanded`), does `NavDisplay` take `Modifier.fillMaxSize()` and `sizeTransform = navTransitions.sizeTransform` (`SizeTransform(clip = false)`), does `MainTabsRoute` own the single top-level `Scaffold` while tab ViewModels are hoisted with `SharingStarted.Eagerly` + `isLoading = true` + `!uiState.isLoading` empty-state guards, and does each second-level destination manage its own `Scaffold` with `contentPadding` on `LazyColumn`?
 14. **Adaptive & Tinted Icon:** Is the Material Symbol glyph correctly scaled (`48dp–54dp` inside `108dp` canvas) and does `<adaptive-icon>` declare `<monochrome android:drawable="@drawable/ic_launcher_foreground" />`?
-15. **Mandatory M3 Expressive Spring Animations & Predictive Back:** Did you eliminate all `tween(...)` and hardcoded `spring(...)` calls, wire `rememberSparkNavTransitions(topLevelRoutes)` across ALL `NavDisplay` specs (`transitionSpec`, `popTransitionSpec`, `predictivePopTransitionSpec`, plus `modalMetadata` for vertical modals) using ancestor-based `isTopLevelTabSwitch`, set `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml`, and defer per-frame animation reads to `Modifier.graphicsLayer` / `Modifier.offset`?
+15. **Mandatory M3 Expressive Spring Animations & Predictive Back:** Did you eliminate all `tween(...)` and hardcoded `spring(...)` calls, wire `rememberSparkNavTransitions(topLevelRoutes)` across ALL `NavDisplay` specs (`sizeTransform`, `transitionSpec`, `popTransitionSpec`, `predictivePopTransitionSpec`, plus `modalMetadata` for vertical modals) and `MainTabsRoute`'s `AnimatedContent` + `BackHandler`, set `android:enableOnBackInvokedCallback="true"` in `AndroidManifest.xml`, and defer per-frame animation reads to `Modifier.graphicsLayer` / `Modifier.offset`?
 
 ---
 
@@ -537,13 +541,13 @@ Every application must feature an official adaptive launcher icon derived from t
 
 To eliminate black boxes around system bars, floating bars, disappearing components, or layout jumps during transitions:
 
-1. **Streamlined Root Scaffold & Overlay Architecture:**
-   * Houses **ONLY** the bottom navigation bar (`NavigationBar` or `ExpressiveImpactNavigationBar`) and the `SnackbarHost`.
-   * Set `contentWindowInsets = WindowInsets(0.dp)` when delegating insets to child screens. **NEVER** place a `TopAppBar` in the root `Scaffold`.
+1. **Streamlined Root Overlay & Stationary Navigation Bar:**
+   * Host the bottom navigation bar (`NavigationBar` or `ExpressiveImpactNavigationBar` with `visible = isTopLevelDestination && !isSearchExpanded`) and `SnackbarHost` as an overlay **outside** `NavDisplay` so the dock never animates out/in when switching tabs and slides down cleanly only on second-level screens or full-screen search.
    * **CRITICAL OVERLAY RULE FOR FLOATING DOCKS:** When using `ExpressiveImpactNavigationBar` or floating bottom bars, `NavDisplay` **MUST** take `Modifier.fillMaxSize()` **WITHOUT** applying `Modifier.padding(bottom = innerPadding.calculateBottomPadding())`. Applying bottom padding to `NavDisplay` hard-clips the screen above the bar, leaving an empty opaque rectangular area at the bottom.
-   * Inset breathing room is delegated strictly to child screens by passing bottom padding into `contentPadding` on `LazyColumn` (e.g. `contentPadding = PaddingValues(bottom = 16.dp + innerPadding.calculateBottomPadding())`).
-2. **Dedicated Scaffold per Child Screen:**
-   * Each screen destination (`HomeScreen`, `DetailScreen`, `SettingsScreen`) maintains its own `Scaffold` (`SparkTopAppBar` on top-level screens, `SparkSecondaryTopAppBar` / `MediumFlexibleTopAppBar` on second-level screens and Settings), consuming its `innerPadding` exactly once.
+   * Inset breathing room is delegated strictly to child screens by passing bottom padding into `contentPadding` on `LazyColumn` (e.g. `contentPadding = PaddingValues(bottom = 96.dp + innerPadding.calculateBottomPadding())`).
+2. **Single Top-Level `MainTabsRoute` Scaffold + Dedicated Second-Level Scaffolds:**
+   * In multi-tab apps, a single `MainTabsRoute` inside `NavDisplay` owns the top-level `Scaffold` with the stationary `SparkTopAppBar` (with contextual `SparkTopBarAction(visible = ...)` and hoisted per-tab `LazyListState`s) and switches tab content via `AnimatedContent(targetState = selectedTab, transitionSpec = { navTransitions.tabContentTransform })`. Tab ViewModels are hoisted there with `SharingStarted.Eagerly` + `isLoading = true` + `!uiState.isLoading` empty-state guards.
+   * Each second-level destination (`DetailScreen`, `EditorScreen`, `SettingsScreen`) maintains its own `Scaffold` with `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`), consuming its `innerPadding` exactly once.
    * Scrollable lists (`LazyColumn`, `LazyRow`): **NEVER** apply `Modifier.padding(innerPadding)` to the list container (which clips the container above bars and creates hard rectangular cuts). **ALWAYS** apply insets via `contentPadding = PaddingValues(top = innerPadding.calculateTopPadding() + 16.dp, bottom = innerPadding.calculateBottomPadding() + 16.dp, ...)` and consume insets with `Modifier.consumeWindowInsets(innerPadding)`.
 3. **Edge-to-Edge & Navigation Bar Contrast Elimination:**
    * `enableEdgeToEdge()` must always be active in `MainActivity.onCreate()`.
@@ -560,27 +564,83 @@ Every application adopts **Jetpack Navigation 3** (`.agents/skills/navigation-3`
 
 1. **Type-Safe Routes (`NavKey`):** All routes are `@Serializable data object` or `@Serializable data class` implementations of `NavKey`.
 2. **`NavDisplay` and `entryProvider` DSL:** Map each `NavKey` to its Composable via `entryProvider { entry<RouteKey> { ... } }`, maintaining multiple back stacks (`rememberNavigationState` / `rememberNavBackStack`) for top-level navigation tabs so state survives configuration changes and process death.
-3. **Mandatory M3 Expressive Spring Screen Transitions (`rememberSparkNavTransitions`):**
-   * **Every Screen & Every Spec Animated:** Every `NavDisplay` MUST use `rememberSparkNavTransitions(topLevelRoutes)` (Section 15 & `SparkNavTransitions.kt`), driven exclusively by `MaterialTheme.motionScheme` springs (zero `tween(...)`, zero hardcoded `spring(...)`):
+3. **Mandatory M3 Expressive Spring Screen Transitions (`MainTabsRoute` + `rememberSparkNavTransitions`):**
+   * **Every Screen & Every Spec Animated:** Every `NavDisplay` MUST use `rememberSparkNavTransitions(topLevelRoutes)` (Section 15 & `SparkNavTransitions.kt`), **always passing `sizeTransform = navTransitions.sizeTransform` directly to `NavDisplay`**, driven exclusively by `MaterialTheme.motionScheme` springs (zero `tween(...)`, zero hardcoded `spring(...)`). Multi-tab apps keep a single `MainTabsRoute` in `NavDisplay` with `AnimatedContent` for tabs and a `BackHandler` to return to the first tab:
      ```kotlin
-     val topLevelRoutes = remember { TOP_LEVEL_ROUTES.keys }
+     val backStack = rememberNavBackStack(MainTabsRoute)
+     val topLevelRoutes = remember { setOf<NavKey>(MainTabsRoute) }
      val navTransitions = rememberSparkNavTransitions(topLevelRoutes = topLevelRoutes)
+     var selectedTab by rememberSaveable { mutableStateOf(MainTab.FIRST) }
+     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
+     val isTopLevelDestination = backStack.lastOrNull() == MainTabsRoute
 
-     NavDisplay(
-         entries = navigationState.toDecoratedEntries(entryProvider),
-         onBack = { navigator.goBack() },
-         transitionSpec = navTransitions.transitionSpec,
-         popTransitionSpec = navTransitions.popTransitionSpec,
-         predictivePopTransitionSpec = navTransitions.predictivePopTransitionSpec,
-         entryProvider = entryProvider {
-             // For full-screen vertical modal destinations:
-             // entry<ModalRoute>(metadata = navTransitions.modalMetadata) { ... }
-         }
-     )
+     Box(modifier = Modifier.fillMaxSize()) {
+         NavDisplay(
+             backStack = backStack,
+             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() else activity.finish() },
+             sizeTransform = navTransitions.sizeTransform,
+             transitionSpec = navTransitions.transitionSpec,
+             popTransitionSpec = navTransitions.popTransitionSpec,
+             predictivePopTransitionSpec = navTransitions.predictivePopTransitionSpec,
+             entryProvider = entryProvider {
+                 entry<MainTabsRoute> {
+                     BackHandler(
+                         enabled = backStack.size == 1 && selectedTab != MainTab.FIRST && !isSearchExpanded
+                     ) { selectedTab = MainTab.FIRST }
+
+                     Scaffold(
+                         topBar = {
+                             SparkTopAppBar(
+                                 searchPlaceholder = stringResource(R.string.search_placeholder),
+                                 onSearchClick = { isSearchExpanded = true },
+                                 actions = listOf(
+                                     SparkTopBarAction(
+                                         icon = Icons.Outlined.Settings,
+                                         contentDescription = stringResource(R.string.action_settings),
+                                         onClick = {
+                                             if (backStack.lastOrNull() != SettingsRoute) {
+                                                 backStack.add(SettingsRoute)
+                                             }
+                                         }
+                                     ),
+                                     SparkTopBarAction(
+                                         icon = Icons.Rounded.Add,
+                                         contentDescription = stringResource(R.string.action_add),
+                                         visible = selectedTab != MainTab.FIRST,
+                                         onClick = { /* add item */ }
+                                     )
+                                 ),
+                                 isScrolled = activeTabListState.canScrollBackward
+                             )
+                         }
+                     ) { innerPadding ->
+                         AnimatedContent(
+                             targetState = selectedTab,
+                             transitionSpec = { navTransitions.tabContentTransform },
+                             label = "mainTabsContent"
+                         ) { tab ->
+                             // Render tab content using hoisted listState, pre-warmed ViewModel, and innerPadding
+                         }
+                     }
+                 }
+                 entry<SettingsRoute> {
+                     SettingsScreen(onNavigateBack = { backStack.removeLastOrNull() })
+                 }
+             }
+         )
+
+         ExpressiveImpactNavigationBar(
+             items = navItems,
+             selectedRoute = selectedTab,
+             onItemSelected = { selectedTab = it.route as MainTab },
+             visible = isTopLevelDestination && !isSearchExpanded,
+             modifier = Modifier.align(Alignment.BottomCenter)
+         )
+     }
      ```
    * **How `SparkNavTransitions` prevents navigation-bar & screen transition glitches:**
-     - **Tab switches (all 3 specs including `predictivePopTransitionSpec`):** Uses ancestor-based `isTopLevelTabSwitch` across `initialState` and `targetState` (correctly handling nested tab back stacks and "exit through home" back swipes) with M3 Expressive Spring Fade-Through + Subtle Scale (`0.96f -> 1f`, `targetContentZIndex = 1f`, `SizeTransform(clip = false)`).
-     - **Hierarchical forward & back/predictive pop:** Horizontal slide + fade with `SizeTransform(clip = false)`, `targetContentZIndex = 1f` on forward push, and `targetContentZIndex = -1f` on pop/predictive-pop.
+     - **Tab switches (`tabContentTransform` & `(previousEntries + entries)`):** Inside `MainTabsRoute`, `AnimatedContent` switches tab bodies with `fadeIn(defaultEffectsSpec) + scaleIn(0.95f, defaultSpatialSpec)` over `fadeOut(fastEffectsSpec)` (`targetContentZIndex = 1f`, `SizeTransform(clip = false)`) while keeping `SparkTopAppBar` and `ExpressiveImpactNavigationBar` completely stationary. When separate `NavKey`s are used, `isTopLevelTabSwitch` reads `(scene.previousEntries + scene.entries)` across all 3 specs (`transitionSpec`, `popTransitionSpec`, `predictivePopTransitionSpec`).
+     - **Hierarchical forward & back/predictive pop:** Horizontal slide + fade with `sizeTransform = navTransitions.sizeTransform` (`SizeTransform(clip = false)`) passed directly to `NavDisplay`, `targetContentZIndex = 1f` on forward push, and `targetContentZIndex = -1f` on pop/predictive-pop.
      - **Per-destination vertical modal overrides (`modalMetadata`):** Built with `NavDisplay.transitionSpec { ... } + NavDisplay.popTransitionSpec { ... } + NavDisplay.predictivePopTransitionSpec { _ -> ... }` using `defaultSpatialSpec()` and `defaultEffectsSpec()` / `fastEffectsSpec()`.
    * **Scenes:** Use `BottomSheetSceneStrategy` and `DialogSceneStrategy` (and `ListDetailSceneStrategy` / `SupportingPaneSceneStrategy` on large screens) for modal and multi-pane surfaces.
 4. **Predictive Back Navigation (`navigation-event` & Android 13–16+):**
@@ -928,12 +988,9 @@ package it.spark.app.presentation.common
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
@@ -946,6 +1003,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -961,12 +1019,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 data class ExpressiveNavItem(
@@ -990,10 +1049,8 @@ fun ExpressiveImpactNavigationBar(
             "Do not use fallback mechanisms: condense the information architecture into at most 4 sections."
     }
 
-    // Bouncy motion-physics spring for vertical slide & fast effects for opacity fade
     val barSlideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val barFadeEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val pillResizeSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
 
     AnimatedVisibility(
         visible = visible,
@@ -1019,8 +1076,7 @@ fun ExpressiveImpactNavigationBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
-                        .animateContentSize(animationSpec = pillResizeSpatialSpec),
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1046,10 +1102,29 @@ private fun ExpressiveImpactNavItemView(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fastEffectsColor = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-    val fastEffectsFloat = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val fastSpatialSizeSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-    val fastSpatialDpSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val defaultEffectsColor = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val defaultEffectsFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val defaultSpatialFloat = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val fastSpatialFloat = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+
+    val selectionFraction by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = defaultSpatialFloat,
+        label = "pillSelectionFraction"
+    )
+    val clampedFraction = selectionFraction.coerceIn(0f, 1f)
+    val horizontalPadding = 14.dp + (4.dp * clampedFraction)
+
+    val iconScale by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0.65f,
+        animationSpec = fastSpatialFloat,
+        label = "pillIconScale"
+    )
+    val iconAlpha by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = defaultEffectsFloat,
+        label = "pillIconAlpha"
+    )
 
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -1057,7 +1132,7 @@ private fun ExpressiveImpactNavItemView(
         } else {
             Color.Transparent
         },
-        animationSpec = fastEffectsColor,
+        animationSpec = defaultEffectsColor,
         label = "pillContainerColor"
     )
 
@@ -1067,14 +1142,8 @@ private fun ExpressiveImpactNavItemView(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = fastEffectsColor,
+        animationSpec = defaultEffectsColor,
         label = "pillContentColor"
-    )
-
-    val horizontalPadding by animateDpAsState(
-        targetValue = if (isSelected) 18.dp else 14.dp,
-        animationSpec = fastSpatialDpSpec,
-        label = "pillHorizontalPadding"
     )
 
     Surface(
@@ -1096,37 +1165,39 @@ private fun ExpressiveImpactNavItemView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            // Icon APPEARS ONLY ON CLICK via M3 Expressive MotionScheme
-            AnimatedVisibility(
-                visible = isSelected,
-                enter = expandHorizontally(
-                    animationSpec = fastSpatialSizeSpec,
-                    expandFrom = Alignment.Start
-                ) + fadeIn(fastEffectsFloat),
-                exit = shrinkHorizontally(
-                    animationSpec = fastSpatialSizeSpec,
-                    shrinkTowards = Alignment.Start
-                ) + fadeOut(fastEffectsFloat)
+            Box(
+                modifier = Modifier
+                    .width(28.dp * clampedFraction)
+                    .height(20.dp)
+                    .clipToBounds(),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.requiredWidth(28.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         imageVector = item.icon,
-                        contentDescription = null,
+                        contentDescription = item.contentDescription,
                         tint = contentColor,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer {
+                                alpha = iconAlpha
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
             }
 
-            // Text label (uses labelLargeEmphasized when selected, labelLarge when unselected)
             Text(
                 text = item.label,
-                style = if (isSelected) {
-                    MaterialTheme.typography.labelLargeEmphasized
-                } else {
-                    MaterialTheme.typography.labelLarge
-                },
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                softWrap = false,
                 color = contentColor
             )
         }
@@ -1367,8 +1438,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -1422,6 +1495,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import it.spark.app.R
 import it.spark.app.presentation.theme.ExpressiveType
@@ -1433,7 +1507,8 @@ data class SparkTopBarAction(
     val contentDescription: String,
     val onClick: () -> Unit,
     val isActive: Boolean = false,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val visible: Boolean = true
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -1446,26 +1521,38 @@ fun SparkTopBarActionGroup(
 
     val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val radiusSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val expandSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
+    val visibleCount = actions.count { it.visible }
+    val firstVisibleIndex = actions.indexOfFirst { it.visible }
+    val lastVisibleIndex = actions.indexOfLast { it.visible }
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         actions.forEachIndexed { index, action ->
             val interactionSource = remember { MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
 
-            val targetInnerRadius = when {
-                actions.size == 1 -> 24.dp
+            val innerRadius = when {
                 action.isActive -> 24.dp
                 isPressed -> 14.dp
                 else -> 8.dp
             }
-            val innerRadius by animateDpAsState(
-                targetValue = targetInnerRadius,
+            val targetStartRadius = if (visibleCount <= 1 || index <= firstVisibleIndex) 24.dp else innerRadius
+            val targetEndRadius = if (visibleCount <= 1 || index >= lastVisibleIndex) 24.dp else innerRadius
+
+            val startRadius by animateDpAsState(
+                targetValue = targetStartRadius,
                 animationSpec = radiusSpec,
-                label = "topBarActionInnerRadius"
+                label = "topBarActionStartRadius"
+            )
+            val endRadius by animateDpAsState(
+                targetValue = targetEndRadius,
+                animationSpec = radiusSpec,
+                label = "topBarActionEndRadius"
             )
 
             val containerColor by animateColorAsState(
@@ -1488,38 +1575,45 @@ fun SparkTopBarActionGroup(
                 label = "topBarActionContentColor"
             )
 
-            val shape = when {
-                actions.size == 1 -> CircleShape
-                index == 0 -> RoundedCornerShape(
-                    topStart = 24.dp,
-                    bottomStart = 24.dp,
-                    topEnd = innerRadius,
-                    bottomEnd = innerRadius
-                )
-                index == actions.lastIndex -> RoundedCornerShape(
-                    topStart = innerRadius,
-                    bottomStart = innerRadius,
-                    topEnd = 24.dp,
-                    bottomEnd = 24.dp
-                )
-                else -> RoundedCornerShape(innerRadius)
-            }
+            val shape = RoundedCornerShape(
+                topStart = startRadius,
+                bottomStart = startRadius,
+                topEnd = endRadius,
+                bottomEnd = endRadius
+            )
 
-            Surface(
-                onClick = action.onClick,
-                enabled = action.enabled,
-                shape = shape,
-                color = containerColor,
-                contentColor = contentColor,
-                interactionSource = interactionSource,
-                modifier = Modifier.size(48.dp)
+            AnimatedVisibility(
+                visible = action.visible,
+                enter = expandHorizontally(
+                    animationSpec = expandSpec,
+                    expandFrom = Alignment.Start
+                ) + fadeIn(animationSpec = fadeSpec),
+                exit = shrinkHorizontally(
+                    animationSpec = expandSpec,
+                    shrinkTowards = Alignment.Start
+                ) + fadeOut(animationSpec = fadeSpec)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = action.icon,
-                        contentDescription = action.contentDescription,
-                        modifier = Modifier.size(24.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (index > firstVisibleIndex && firstVisibleIndex != -1) {
+                        Spacer(modifier = Modifier.width(2.dp))
+                    }
+                    Surface(
+                        onClick = action.onClick,
+                        enabled = action.enabled,
+                        shape = shape,
+                        color = containerColor,
+                        contentColor = contentColor,
+                        interactionSource = interactionSource,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = action.icon,
+                                contentDescription = action.contentDescription,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1562,7 +1656,7 @@ fun SparkTopAppBar(
             ) {
                 Text(
                     text = searchPlaceholder,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = ExpressiveType.searchBarPlaceholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1594,7 +1688,8 @@ fun SparkTopAppBar(
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start
         ) {
             Text(
                 text = title,
@@ -1675,7 +1770,18 @@ private fun SparkTopAppBarContainer(
             centerContent()
 
             if (actions.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(10.dp))
+                val hasVisibleActions = actions.any { it.visible }
+                AnimatedVisibility(
+                    visible = hasVisibleActions,
+                    enter = expandHorizontally(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit = shrinkHorizontally(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
+                ) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
                 SparkTopBarActionGroup(actions = actions)
             }
         }
@@ -1716,6 +1822,7 @@ fun SparkSecondaryTopAppBar(
                 CircularBackButton(onClick = onNavigateBack)
             }
         },
+        titleHorizontalAlignment = Alignment.Start,
         actions = {
             if (actions.isNotEmpty()) {
                 SparkTopBarActionGroup(
@@ -1814,7 +1921,7 @@ fun AppSearchView(
                         if (query.isEmpty()) {
                             Text(
                                 text = placeholderText,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = ExpressiveType.searchBarPlaceholder,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

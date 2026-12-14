@@ -67,6 +67,7 @@ fun MainApp() {
             // On the root route, the back gesture closes the app
             if (backStack.size > 1) backStack.removeLastOrNull() else activity.finish()
         },
+        sizeTransform = navTransitions.sizeTransform,
         transitionSpec = navTransitions.transitionSpec,
         popTransitionSpec = navTransitions.popTransitionSpec,
         predictivePopTransitionSpec = navTransitions.predictivePopTransitionSpec,

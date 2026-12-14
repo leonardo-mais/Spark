@@ -42,6 +42,7 @@ fun flexFont(
 val FlexHeroNumericFont = flexFont(weight = 820, width = 115f, roundness = 100f)
 val FlexHeadlineFont = flexFont(weight = 750, width = 108f, roundness = 80f)
 val FlexAppBarTitleFont = flexFont(weight = 650, width = 104f, roundness = 65f)
+val FlexSearchBarFont = flexFont(weight = 520, width = 104f, roundness = 75f)
 val FlexSubheadingFont = flexFont(weight = 600, width = 102f, roundness = 60f)
 val FlexChipLabelFont = flexFont(weight = 650, width = 105f, roundness = 60f)
 val FlexBadgeAlertFont = flexFont(weight = 800, width = 110f, roundness = 80f, grade = 50)
@@ -75,6 +76,13 @@ object ExpressiveType {
         fontSize = 23.sp,
         lineHeight = 28.sp,
         letterSpacing = (-0.15).sp
+    )
+    val searchBarPlaceholder = TextStyle(
+        fontFamily = FlexSearchBarFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.1.sp
     )
     val subtitleExpressive = TextStyle(
         fontFamily = FlexSubheadingFont,

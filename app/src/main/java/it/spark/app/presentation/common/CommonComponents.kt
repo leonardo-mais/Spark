@@ -3,7 +3,6 @@ package it.spark.app.presentation.common
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -68,12 +68,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -316,7 +318,6 @@ fun ExpressiveImpactNavigationBar(
 
     val barSlideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val barFadeEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val pillResizeSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
 
     AnimatedVisibility(
         visible = visible,
@@ -342,8 +343,7 @@ fun ExpressiveImpactNavigationBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
-                        .animateContentSize(animationSpec = pillResizeSpatialSpec),
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -369,10 +369,29 @@ private fun ExpressiveImpactNavItemView(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fastEffectsColor = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-    val fastEffectsFloat = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val fastSpatialSizeSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-    val fastSpatialDpSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val defaultEffectsColor = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val defaultEffectsFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val defaultSpatialFloat = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val fastSpatialFloat = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+
+    val selectionFraction by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = defaultSpatialFloat,
+        label = "pillSelectionFraction"
+    )
+    val clampedFraction = selectionFraction.coerceIn(0f, 1f)
+    val horizontalPadding = 14.dp + (4.dp * clampedFraction)
+
+    val iconScale by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0.65f,
+        animationSpec = fastSpatialFloat,
+        label = "pillIconScale"
+    )
+    val iconAlpha by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = defaultEffectsFloat,
+        label = "pillIconAlpha"
+    )
 
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -380,7 +399,7 @@ private fun ExpressiveImpactNavItemView(
         } else {
             Color.Transparent
         },
-        animationSpec = fastEffectsColor,
+        animationSpec = defaultEffectsColor,
         label = "pillContainerColor"
     )
 
@@ -390,14 +409,8 @@ private fun ExpressiveImpactNavItemView(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = fastEffectsColor,
+        animationSpec = defaultEffectsColor,
         label = "pillContentColor"
-    )
-
-    val horizontalPadding by animateDpAsState(
-        targetValue = if (isSelected) 18.dp else 14.dp,
-        animationSpec = fastSpatialDpSpec,
-        label = "pillHorizontalPadding"
     )
 
     Surface(
@@ -419,24 +432,29 @@ private fun ExpressiveImpactNavItemView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            // Icon appears on selection
-            AnimatedVisibility(
-                visible = isSelected,
-                enter = expandHorizontally(
-                    animationSpec = fastSpatialSizeSpec,
-                    expandFrom = Alignment.Start
-                ) + fadeIn(animationSpec = fastEffectsFloat),
-                exit = shrinkHorizontally(
-                    animationSpec = fastSpatialSizeSpec,
-                    shrinkTowards = Alignment.Start
-                ) + fadeOut(animationSpec = fastEffectsFloat)
+            // Fixed-width inner row clipped by clamped selectionFraction so the icon never squishes or jitters
+            Box(
+                modifier = Modifier
+                    .width(28.dp * clampedFraction)
+                    .height(20.dp)
+                    .clipToBounds(),
+                contentAlignment = Alignment.CenterEnd
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.requiredWidth(28.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         imageVector = item.icon,
                         contentDescription = item.contentDescription,
                         tint = contentColor,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer {
+                                alpha = iconAlpha
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
@@ -445,7 +463,9 @@ private fun ExpressiveImpactNavItemView(
             Text(
                 text = item.label,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                softWrap = false,
                 color = contentColor
             )
         }
@@ -520,16 +540,18 @@ data class SparkTopBarAction(
     val contentDescription: String,
     val onClick: () -> Unit,
     val isActive: Boolean = false,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val visible: Boolean = true
 )
 
 /**
  * Connected M3 Expressive tonal icon button group for the trailing side of [SparkTopAppBar].
- * Renders 1..3 actions: a single action is a 48.dp circle; multiple actions share 2.dp spacing,
- * 24.dp outer corners, and 8.dp inner corners that morph smoothly on press or active state.
+ * Renders 1..3 actions: a single visible action is a 48.dp circle; multiple visible actions share
+ * 2.dp spacing, 24.dp outer corners, and 8.dp inner corners that morph smoothly on press, active
+ * state, or contextual visibility changes ([SparkTopBarAction.visible]).
  *
  * Note: On secondary navigation bar screens (tabs other than the first), a simple single-item add
- * action ([Icons.Rounded.Add], instead of a floating FAB) must be placed as the last (rightmost)
+ * action (`Icons.Rounded.Add`, instead of a floating FAB) must be placed as the last (rightmost)
  * entry in [actions].
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -542,26 +564,38 @@ fun SparkTopBarActionGroup(
 
     val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val radiusSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val expandSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
+    val visibleCount = actions.count { it.visible }
+    val firstVisibleIndex = actions.indexOfFirst { it.visible }
+    val lastVisibleIndex = actions.indexOfLast { it.visible }
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         actions.forEachIndexed { index, action ->
             val interactionSource = remember { MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
 
-            val targetInnerRadius = when {
-                actions.size == 1 -> 24.dp
+            val innerRadius = when {
                 action.isActive -> 24.dp
                 isPressed -> 14.dp
                 else -> 8.dp
             }
-            val innerRadius by animateDpAsState(
-                targetValue = targetInnerRadius,
+            val targetStartRadius = if (visibleCount <= 1 || index <= firstVisibleIndex) 24.dp else innerRadius
+            val targetEndRadius = if (visibleCount <= 1 || index >= lastVisibleIndex) 24.dp else innerRadius
+
+            val startRadius by animateDpAsState(
+                targetValue = targetStartRadius,
                 animationSpec = radiusSpec,
-                label = "topBarActionInnerRadius"
+                label = "topBarActionStartRadius"
+            )
+            val endRadius by animateDpAsState(
+                targetValue = targetEndRadius,
+                animationSpec = radiusSpec,
+                label = "topBarActionEndRadius"
             )
 
             val containerColor by animateColorAsState(
@@ -584,38 +618,45 @@ fun SparkTopBarActionGroup(
                 label = "topBarActionContentColor"
             )
 
-            val shape = when {
-                actions.size == 1 -> CircleShape
-                index == 0 -> RoundedCornerShape(
-                    topStart = 24.dp,
-                    bottomStart = 24.dp,
-                    topEnd = innerRadius,
-                    bottomEnd = innerRadius
-                )
-                index == actions.lastIndex -> RoundedCornerShape(
-                    topStart = innerRadius,
-                    bottomStart = innerRadius,
-                    topEnd = 24.dp,
-                    bottomEnd = 24.dp
-                )
-                else -> RoundedCornerShape(innerRadius)
-            }
+            val shape = RoundedCornerShape(
+                topStart = startRadius,
+                bottomStart = startRadius,
+                topEnd = endRadius,
+                bottomEnd = endRadius
+            )
 
-            Surface(
-                onClick = action.onClick,
-                enabled = action.enabled,
-                shape = shape,
-                color = containerColor,
-                contentColor = contentColor,
-                interactionSource = interactionSource,
-                modifier = Modifier.size(48.dp)
+            AnimatedVisibility(
+                visible = action.visible,
+                enter = expandHorizontally(
+                    animationSpec = expandSpec,
+                    expandFrom = Alignment.Start
+                ) + fadeIn(animationSpec = fadeSpec),
+                exit = shrinkHorizontally(
+                    animationSpec = expandSpec,
+                    shrinkTowards = Alignment.Start
+                ) + fadeOut(animationSpec = fadeSpec)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = action.icon,
-                        contentDescription = action.contentDescription,
-                        modifier = Modifier.size(24.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (index > firstVisibleIndex && firstVisibleIndex != -1) {
+                        Spacer(modifier = Modifier.width(2.dp))
+                    }
+                    Surface(
+                        onClick = action.onClick,
+                        enabled = action.enabled,
+                        shape = shape,
+                        color = containerColor,
+                        contentColor = contentColor,
+                        interactionSource = interactionSource,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = action.icon,
+                                contentDescription = action.contentDescription,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -666,7 +707,7 @@ fun SparkTopAppBar(
             ) {
                 Text(
                     text = searchPlaceholder,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = ExpressiveType.searchBarPlaceholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -681,6 +722,7 @@ fun SparkTopAppBar(
  * Used for top-level screens when the entire app has no search. Second-level screens (detail,
  * sub-screens) and Settings MUST use [SparkSecondaryTopAppBar] (`MediumFlexibleTopAppBar`).
  * Renders the app or screen title in restrained expressive typography ([ExpressiveType.appBarTitle]),
+ * strictly start/left-aligned (NEVER centered, even when no leading menu/icon is present),
  * an optional leading menu or back button, and a trailing [SparkTopBarActionGroup].
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -705,7 +747,8 @@ fun SparkTopAppBar(
     ) {
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start
         ) {
             Text(
                 text = title,
@@ -786,7 +829,18 @@ private fun SparkTopAppBarContainer(
             centerContent()
 
             if (actions.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(10.dp))
+                val hasVisibleActions = actions.any { it.visible }
+                AnimatedVisibility(
+                    visible = hasVisibleActions,
+                    enter = expandHorizontally(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                    ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit = shrinkHorizontally(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
+                    ) + fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec())
+                ) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
                 SparkTopBarActionGroup(actions = actions)
             }
         }
@@ -833,6 +887,7 @@ fun SparkSecondaryTopAppBar(
                 CircularBackButton(onClick = onNavigateBack)
             }
         },
+        titleHorizontalAlignment = Alignment.Start,
         actions = {
             if (actions.isNotEmpty()) {
                 SparkTopBarActionGroup(
@@ -934,7 +989,7 @@ fun AppSearchView(
                         if (query.isEmpty()) {
                             Text(
                                 text = placeholderText,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = ExpressiveType.searchBarPlaceholder,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

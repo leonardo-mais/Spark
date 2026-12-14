@@ -113,4 +113,28 @@ class SparkNavTransitionsTest {
             )
         )
     }
+
+    @Test
+    fun singlePaneSceneWithPreviousEntries_resolvesTabAncestorCorrectly() {
+        // Simulates SinglePaneScene where `previousEntries + entries` reconstructs the full stack
+        val initialFullStack = listOf("TabA") + listOf("DetailA")
+        val targetFullStack = listOf("TabA", "TabB") + listOf("DetailB")
+        assertTrue(
+            isTopLevelTabSwitch(
+                initialContentKeys = initialFullStack,
+                targetContentKeys = targetFullStack,
+                topLevelContentKeys = topLevelKeys
+            )
+        )
+
+        val sameTabPopInitial = listOf("TabA", "TabB") + listOf("DetailB")
+        val sameTabPopTarget = listOf("TabA") + listOf("TabB")
+        assertFalse(
+            isTopLevelTabSwitch(
+                initialContentKeys = sameTabPopInitial,
+                targetContentKeys = sameTabPopTarget,
+                topLevelContentKeys = topLevelKeys
+            )
+        )
+    }
 }

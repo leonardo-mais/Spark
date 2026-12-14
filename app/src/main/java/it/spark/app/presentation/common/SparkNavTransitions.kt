@@ -48,19 +48,24 @@ class SparkNavTransitions<T : Any>(
     val transitionSpec: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform,
     val popTransitionSpec: AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform,
     val predictivePopTransitionSpec: AnimatedContentTransitionScope<Scene<T>>.(Int) -> ContentTransform,
+    val tabContentTransform: ContentTransform,
+    val sizeTransform: SizeTransform,
     val modalMetadata: Map<String, Any>
 )
 
 /**
  * Creates and remembers [SparkNavTransitions] backed exclusively by Material 3 Expressive
  * [MaterialTheme.motionScheme] springs:
- * - Top-level navigation bar section switches (including nested tab stacks and back/predictive-pop
- *   between tabs): M3 Expressive Spring Fade-Through + Subtle Scale (`0.96f -> 1f`, Z-index `1f`)
- *   so there is zero mid-transition opacity dip or unintended horizontal slide.
+ * - Top-level navigation bar section switches (both inside `AnimatedContent` via
+ *   [SparkNavTransitions.tabContentTransform] and across `NavDisplay` back stacks including nested
+ *   tab stacks and back/predictive-pop): M3 Expressive Spring Fade-Through + Subtle Scale
+ *   (`0.95f -> 1f`, Z-index `1f`) so there is zero mid-transition opacity dip or unintended
+ *   horizontal slide.
  * - Hierarchical forward navigation: horizontal slide + fade (`targetContentZIndex = 1f`).
  * - Hierarchical backward / predictive back navigation: reverse horizontal slide + fade with
  *   `targetContentZIndex = -1f` so the departing screen always slides cleanly above the parent.
  * - Full-screen modal destinations: vertical sheet slide via [SparkNavTransitions.modalMetadata].
+ * - Always pass `sizeTransform = navTransitions.sizeTransform` directly on `NavDisplay`.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,7 +91,7 @@ fun rememberSparkNavTransitions(
 
         val sectionTabTransition = ContentTransform(
             targetContentEnter = fadeIn(animationSpec = defaultEffectsFloatSpec) +
-                scaleIn(initialScale = 0.96f, animationSpec = spatialFloatSpec),
+                scaleIn(initialScale = 0.95f, animationSpec = spatialFloatSpec),
             initialContentExit = fadeOut(animationSpec = fastEffectsFloatSpec),
             targetContentZIndex = 1f,
             sizeTransform = unclippedSizeTransform
@@ -122,8 +127,10 @@ fun rememberSparkNavTransitions(
             initialState: Scene<NavKey>,
             targetState: Scene<NavKey>
         ): Boolean = isTopLevelTabSwitch(
-            initialContentKeys = initialState.entries.map { it.contentKey.toString() },
-            targetContentKeys = targetState.entries.map { it.contentKey.toString() },
+            initialContentKeys = (initialState.previousEntries + initialState.entries)
+                .map { it.contentKey.toString() },
+            targetContentKeys = (targetState.previousEntries + targetState.entries)
+                .map { it.contentKey.toString() },
             topLevelContentKeys = topLevelContentKeys
         )
 
@@ -181,6 +188,8 @@ fun rememberSparkNavTransitions(
                     backwardTransition
                 }
             },
+            tabContentTransform = sectionTabTransition,
+            sizeTransform = unclippedSizeTransform,
             modalMetadata = modalMetadata
         )
     }

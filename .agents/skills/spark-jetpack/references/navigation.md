@@ -15,7 +15,7 @@ bars. Their respective appearance and purpose are as follows:
 ### Default Spark! Top App Bars (`SparkTopAppBar` & `SparkSecondaryTopAppBar`)
 - **Top-level screens (`SparkTopAppBar`, `72.dp`, `surface` at rest → `surfaceContainer` on scroll):**
   - **Leading slot:** standalone `Icons.Rounded.Menu` button outside the search bar **only** when a menu/drawer exists (`onMenuClick != null`).
-  - **Center slot:** `56.dp` `CircleShape` search pill in `surfaceContainerHigh` with localized `"Search <domain items>"` / `"Cerca <elementi>"` text (no icon inside the pill) that opens `AppSearchView`. Search MUST ALWAYS reside exclusively in `SparkTopAppBar` (never inline inside screen body content) and, if used in any screen or secondary tab, MUST stay persistent across all top-level screens of the app. Title fallback (`ExpressiveType.appBarTitle`) is used for top-level screens when the entire app has no search.
+  - **Center slot:** `56.dp` `CircleShape` search pill in `surfaceContainerHigh` with localized `"Search <domain items>"` / `"Cerca <elementi>"` text (no icon inside the pill) that opens `AppSearchView`. Search MUST ALWAYS reside exclusively in `SparkTopAppBar` (never inline inside screen body content) and, if used in any screen or secondary tab, MUST stay persistent across all top-level screens of the app. Title fallback (`ExpressiveType.appBarTitle`) is used for top-level screens when the entire app has no search, and MUST be **start/left-aligned (`Alignment.Start`), NEVER centered** (especially when there is no leading element on the left).
   - **Trailing slot:** `SparkTopBarActionGroup` (`1..3` connected `48.dp` tonal buttons in `surfaceContainerHigh` with `2.dp` spacing, `24.dp` outer corners, and `8.dp` inner corners). On secondary navigation bar tabs (other than the first tab), a simple single-item add action (when not using an expandable `FloatingActionButtonMenu`) is placed here as an `Icons.Rounded.Add` button strictly in the **rightmost (last)** position instead of a floating FAB.
 - **Second-level screens & Settings (`SparkSecondaryTopAppBar` / `MediumFlexibleTopAppBar`):**
   - Mandatory default for all second-level screens (detail, sub-screens) and `SettingsScreen`, replacing Small `TopAppBar` and `LargeTopAppBar`.
@@ -487,10 +487,9 @@ NavigationBarItem(
 
 ### Floating Pill Dock Navigation Bar (Impact style, max 4 items)
 For apps that use the **Impact style** (Expressive Dynamic), the bottom navigation bar uses the floating pill dock:
-* **Icon visible ONLY on click or selection:** unselected tabs show **only the text**, with no icon. When a tab is tapped, the icon appears to the left of the text with `AnimatedVisibility` (`expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec(), expandFrom = Alignment.Start)` + `fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())`) alongside `animateDpAsState(..., MaterialTheme.motionScheme.fastSpatialSpec())` for horizontal pill padding.
-* **Section-to-section transition (M3 Expressive Spring Fade-Through + Subtle Scale):** switching between top-level navigation bar sections in `NavDisplay` (across `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` via `rememberSparkNavTransitions`) uses `fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(0.96f, MaterialTheme.motionScheme.defaultSpatialSpec())` togetherWith `fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())` (`targetContentZIndex = 1f`, `SizeTransform(clip = false)`).
+* **Icon visible ONLY on click or selection (Single Clamped `selectionFraction`):** unselected tabs show **only the text**, with no icon. When a tab is tapped, a single `selectionFraction` (`MaterialTheme.motionScheme.defaultSpatialSpec<Float>()`, clamped via `coerceIn(0f, 1f)`) drives both horizontal pill padding (`14.dp + 4.dp * clampedFraction`) and the icon slot width (`28.dp * clampedFraction`), while `Icon` animates inside `Row(requiredWidth(28.dp))` with `graphicsLayer` scale/alpha (`fastSpatialSpec<Float>()` / `defaultEffectsSpec<Float>()`). Keep `FontWeight.Normal`, `maxLines = 1`, `softWrap = false`, and omit `.animateContentSize` on the outer `Row`.
+* **Section-to-section transition (Single `MainTabsRoute` + `AnimatedContent`):** host tabs inside a single `MainTabsRoute` entry in `NavDisplay` with stationary `SparkTopAppBar` (plus contextual `SparkTopBarAction(visible = ...)`) and switch bodies via `AnimatedContent(targetState = selectedTab, transitionSpec = { navTransitions.tabContentTransform })` (`fadeIn(defaultEffectsSpec) + scaleIn(0.95f, defaultSpatialSpec)` togetherWith `fadeOut(fastEffectsSpec)`, `targetContentZIndex = 1f`, `SizeTransform(clip = false)`).
 * **Disappearance / Reappearance Animation (Downward Slide + Fade Out with Motion-Physics):** when hiding or showing the bar (`visible: Boolean`), it animates downward with `slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it }) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())` and reappears with `slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())` using bouncy M3 Expressive motion-physics.
-* **Animated active pill:** the active pill uses `surfaceContainerHighest` and resizes with `animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())`.
 * **Maximum 4 items (no fallback):** a strict limit of 4 items (`items.size in 2..4`). No fallback: the application's flows must condense every section into at most 4 tabs.
 * **Zero gradient overlay:** the floating dock sits directly over the content without a background gradient overlay; content scrolls smoothly underneath without visible rectangular clipping.
 
@@ -510,9 +509,10 @@ fun ExpressiveImpactNavigationBar(
 
     val barSlideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val barFadeEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val pillResizeSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
-    val pillPaddingSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val fastEffectsColor = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val defaultEffectsColor = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val defaultEffectsFloat = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val defaultSpatialFloat = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val fastSpatialFloat = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
     AnimatedVisibility(
         visible = visible,
@@ -538,27 +538,38 @@ fun ExpressiveImpactNavigationBar(
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
-                        .animateContentSize(animationSpec = pillResizeSpatialSpec),
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEach { item ->
                         val isSelected = item.route == selectedRoute
+                        val selectionFraction by animateFloatAsState(
+                            targetValue = if (isSelected) 1f else 0f,
+                            animationSpec = defaultSpatialFloat,
+                            label = "pillSelectionFraction"
+                        )
+                        val clampedFraction = selectionFraction.coerceIn(0f, 1f)
+                        val horizontalPadding = 14.dp + (4.dp * clampedFraction)
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (isSelected) 1f else 0.65f,
+                            animationSpec = fastSpatialFloat,
+                            label = "pillIconScale"
+                        )
+                        val iconAlpha by animateFloatAsState(
+                            targetValue = if (isSelected) 1f else 0f,
+                            animationSpec = defaultEffectsFloat,
+                            label = "pillIconAlpha"
+                        )
                         val containerColor by animateColorAsState(
                             targetValue = if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-                            animationSpec = fastEffectsColor,
+                            animationSpec = defaultEffectsColor,
                             label = "pillContainerColor"
                         )
                         val contentColor by animateColorAsState(
                             targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = fastEffectsColor,
+                            animationSpec = defaultEffectsColor,
                             label = "pillContentColor"
-                        )
-                        val horizontalPadding by animateDpAsState(
-                            targetValue = if (isSelected) 18.dp else 14.dp,
-                            animationSpec = pillPaddingSpatialSpec,
-                            label = "pillHorizontalPadding"
                         )
 
                         Surface(
@@ -578,23 +589,28 @@ fun ExpressiveImpactNavigationBar(
                                 modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                AnimatedVisibility(
-                                    visible = isSelected,
-                                    enter = expandHorizontally(
-                                        animationSpec = pillResizeSpatialSpec,
-                                        expandFrom = Alignment.Start
-                                    ) + fadeIn(barFadeEffectsSpec),
-                                    exit = shrinkHorizontally(
-                                        animationSpec = pillResizeSpatialSpec,
-                                        shrinkTowards = Alignment.Start
-                                    ) + fadeOut(barFadeEffectsSpec)
+                                Box(
+                                    modifier = Modifier
+                                        .width(28.dp * clampedFraction)
+                                        .height(20.dp)
+                                        .clipToBounds(),
+                                    contentAlignment = Alignment.CenterEnd
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.requiredWidth(28.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Icon(
                                             imageVector = item.icon,
                                             contentDescription = item.contentDescription,
                                             tint = contentColor,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .graphicsLayer {
+                                                    alpha = iconAlpha
+                                                    scaleX = iconScale
+                                                    scaleY = iconScale
+                                                }
                                         )
                                         Spacer(Modifier.width(8.dp))
                                     }
@@ -602,7 +618,9 @@ fun ExpressiveImpactNavigationBar(
                                 Text(
                                     text = item.label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontWeight = FontWeight.Normal,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     color = contentColor
                                 )
                             }
