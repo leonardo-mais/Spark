@@ -124,6 +124,7 @@ I Floating Action Button supportano **tre dimensioni ufficiali**:
 > **DIVIETO ASSOLUTO DI TESTO NEL FAB (SENZA MAI TESTO):**
 > Text labels inside a FAB are strictly forbidden. Using `ExtendedFloatingActionButton` with text labels is prohibited. A FAB must contain **ONLY the centered icon**.
 > **Anti-Capsula:** MAI usare `CircleShape` o raggi al 50%. Solo forme squircle proporzionali.
+> **Secondary Navigation Tab Simple-Add Exception:** On bottom-navigation tabs other than the first tab, when the add action simply adds a single item (not an expandable `FloatingActionButtonMenu`), omit the floating FAB and place it as an `Icons.Rounded.Add` (`+`) button inside `SparkTopAppBar`'s `SparkTopBarActionGroup`, strictly in the **rightmost (last)** position.
 
 ### Esempio Jetpack Compose: Medium FAB (Default)
 ```kotlin

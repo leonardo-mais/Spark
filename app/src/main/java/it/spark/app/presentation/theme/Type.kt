@@ -41,6 +41,7 @@ fun flexFont(
 // Precomputed Expressive Variable Families for high performance & smart Compose skipping:
 val FlexHeroNumericFont = flexFont(weight = 820, width = 115f, roundness = 100f)
 val FlexHeadlineFont = flexFont(weight = 750, width = 108f, roundness = 80f)
+val FlexAppBarTitleFont = flexFont(weight = 650, width = 104f, roundness = 65f)
 val FlexSubheadingFont = flexFont(weight = 600, width = 102f, roundness = 60f)
 val FlexChipLabelFont = flexFont(weight = 650, width = 105f, roundness = 60f)
 val FlexBadgeAlertFont = flexFont(weight = 800, width = 110f, roundness = 80f, grade = 50)
@@ -67,6 +68,13 @@ object ExpressiveType {
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp
+    )
+    val appBarTitle = TextStyle(
+        fontFamily = FlexAppBarTitleFont,
+        fontWeight = FontWeight.Normal,
+        fontSize = 23.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.15).sp
     )
     val subtitleExpressive = TextStyle(
         fontFamily = FlexSubheadingFont,

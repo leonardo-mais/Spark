@@ -94,7 +94,7 @@ CATEGORY_METADATA = {
         ],
         "decision_tree": [
             ("Primary Screen Header (Scroll Transition)", "`TopAppBar` (`64.dp`) con `pinnedScrollBehavior()`", "`surface` at rest $\\rightarrow$ `surfaceContainer` on scroll"),
-            ("Detail / Sub-Screen Collapsing Header", "`LargeTopAppBar` (`152.dp`) con `exitUntilCollapsedScrollBehavior()`", "Obbligatorio pulsante Back circolare `40.dp` in `surfaceContainerHigh`"),
+            ("Second-Level / Detail & Settings Collapsing Header", "`MediumFlexibleTopAppBar` / `SparkSecondaryTopAppBar` (`112.dp`–`136.dp` $\\rightarrow$ `64.dp`) con `exitUntilCollapsedScrollBehavior()`", "Default obbligatorio per sottoschermate e Impostazioni; pulsante Back circolare `40.dp` in `surfaceContainerHigh`"),
             ("Bottom Navigation (Stile Classico)", "`NavigationBar` + `NavigationBarItem`", "3–5 tab, contenitore `surfaceContainerLow`, icone `Outlined` vs `Filled`"),
             ("Bottom Navigation (Stile d'Impatto)", "`ExpressiveImpactNavigationBar` (Floating Pill Dock)", "Max 4 tab (zero fallback), icona animata solo sul tab attivo, nessun gradiente di sfondo"),
             ("Contextual Floating Actions Bar", "`HorizontalFloatingToolbar` / `VerticalFloatingToolbar`", "Sostituisce la vecchia `BottomAppBar`"),
@@ -145,7 +145,7 @@ CATEGORY_METADATA = {
             ("Blocco Unificato di Voci Correlate / Impostazioni", "`GroupedListCard` + `GroupedListRow`", "Squircle `20.dp`, sfondo `surfaceContainerLow`, divisori `outlineVariant`"),
             ("KPI Principale con Numero Gigante (Stile d'Impatto)", "`BentoHeroCard` (`48sp` `ExpressiveType.heroGiant`)", "Include pillola percentuale e `LinearWavyProgressIndicator`"),
             ("Striscia a 3 Metriche Rapide (Stile d'Impatto)", "`QuickMetricsBentoStrip` (`38sp` `ExpressiveType.heroLarge`)", "Usa `errorContainer` / `onErrorContainer` puri per gli alert"),
-            ("Barra di Ricerca Primaria + Vista Full-Screen", "`AppSearchTopBar` (`surfaceBright`) + `AppSearchView`", "Obbligatoria nella prima tab; espansione full-screen con `BackHandler` e cronologia"),
+            ("Barra di Ricerca Primaria + Vista Full-Screen", "`SparkTopAppBar` (`surfaceContainerHigh`) + `AppSearchView`", "Sempre e solo nella top bar (mai inline nel body), persistente su tutte le schermate top-level se usata anche in un tab secondario; espansione full-screen con `BackHandler` e cronologia"),
             ("Separatore tra Elementi", "`HorizontalDivider` / `VerticalDivider` (`color = outlineVariant`)", "**VIETATO** usare `Divider` (M2) o onde custom con `Canvas`")
         ]
     },
@@ -178,8 +178,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -189,13 +189,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-// Sottoschermata / Dettaglio: LargeTopAppBar con transizione colore su scroll e pulsante Back circolare obbligatorio (40.dp)
+// Sottoschermata / Dettaglio / Impostazioni: MediumFlexibleTopAppBar (SparkSecondaryTopAppBar) con transizione colore su scroll e pulsante Back circolare (40.dp)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveDetailScreenScaffold(
     title: String,
     backContentDescription: String,
     onNavigateBack: () -> Unit,
+    subtitle: String? = null,
     content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -204,19 +205,17 @@ fun ExpressiveDetailScreenScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            LargeTopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineMediumEmphasized
-                    )
+                    Text(text = title)
                 },
+                subtitle = subtitle?.let { { Text(text = it) } },
                 navigationIcon = {
                     // OBBLIGATORIO: Pulsante Back racchiuso in contenitore circolare surfaceContainerHigh (40.dp)
                     IconButton(
                         onClick = onNavigateBack,
                         modifier = Modifier
-                            .padding(start = 8.dp)
+                            .padding(start = 12.dp, end = 4.dp)
                             .size(40.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -229,7 +228,7 @@ fun ExpressiveDetailScreenScaffold(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.largeTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
                 ),
@@ -805,9 +804,9 @@ fun ExpressiveMorphingLoadingIndicator(
     }
 }""",
 
-    "search": """// Per l'implementazione completa della Pill Search Top Bar (72.dp esterni, pillola interna 56.dp in surfaceBright)
-// e della vista full-screen obbligatoria al tap (AppSearchTopBar + AppSearchView con BackHandler, Clear e History),
-// consulta il blueprint completo in SKILL.md -> Sezione 21.8 (AppSearchView).""",
+    "search": """// Per l'implementazione completa della Default Spark! Top App Bar (72.dp esterni, pillola interna 56.dp in surfaceContainerHigh + SparkTopBarActionGroup)
+// e della vista full-screen obbligatoria al tap (SparkTopAppBar + AppSearchView con BackHandler, Clear e History),
+// consulta il blueprint completo in SKILL.md -> Sezione 21.8 (SparkTopAppBar & AppSearchView).""",
 
     "lists": """// Per liste di voci correlate (impostazioni, transazioni, dispositivi), usa SEMPRE il pattern
 // GroupedListCard + GroupedListRow (SKILL.md -> Sezione 21.7):
@@ -1505,10 +1504,10 @@ def process_references(
         # Sezione aggiuntiva per Containment & Surfaces con rimando esplicito ai componenti custom Spark!
         if cat_name == "containment-surfaces":
             spark_custom_section = (
-                f"## {cat_index}. Spark Custom Components (`GroupedListCard` & `AppSearchView`)\n\n"
+                f"## {cat_index}. Spark Custom Components (`GroupedListCard` & `SparkTopAppBar`)\n\n"
                 "Per l'implementazione completa e pronta all'uso dei contenitori a blocchi unificati "
-                "(`GroupedListCard` + `GroupedListRow`) e della barra di ricerca a pillola in `surfaceBright` con "
-                "espansione full-screen obbligatoria (`AppSearchTopBar` + `AppSearchView`), consulta direttamente "
+                "(`GroupedListCard` + `GroupedListRow`) e della top bar di default (`SparkTopAppBar` + `SparkTopBarActionGroup`) con "
+                "espansione full-screen obbligatoria (`AppSearchView`), consulta direttamente "
                 "le sezioni **21.7** e **21.8** in [`../SKILL.md`](../SKILL.md).\n\n---\n"
             )
             category_sections.append(spark_custom_section)

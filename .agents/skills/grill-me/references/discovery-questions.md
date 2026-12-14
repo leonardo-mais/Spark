@@ -29,7 +29,7 @@ Use this file with the `grill-me` skill. Ask one question at a time, in the orde
 - [ ] **Interaction frequency:** Should the UI favor very fast entry (seconds per action) or rich review and exploration?
 - [ ] **Density and style:** Ultra-minimal and dense, or expressive with rich visuals and animated feedback?
 - [ ] **Errors and edge cases:** Which mistakes are likely in critical flows, and how should the UI guide the user or prevent data loss?
-- [ ] **Search:** Is search a primary feature? If yes, it must sit in the first tab with a full-screen search view.
+- [ ] **Search:** Does the app (or any secondary screen/tab) need search? If yes, search MUST ALWAYS live in `SparkTopAppBar` (never inline in page content) as a persistent app-wide search bar across all top-level screens with a full-screen `AppSearchView`.
 
 ## 5. Name and icon
 

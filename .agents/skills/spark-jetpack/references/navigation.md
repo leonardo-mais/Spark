@@ -12,6 +12,17 @@ App bars are containers that provide the user access to key features and
 navigation items. There are two types of app bars, top app bars and bottom app
 bars. Their respective appearance and purpose are as follows:
 
+### Default Spark! Top App Bars (`SparkTopAppBar` & `SparkSecondaryTopAppBar`)
+- **Top-level screens (`SparkTopAppBar`, `72.dp`, `surface` at rest → `surfaceContainer` on scroll):**
+  - **Leading slot:** standalone `Icons.Rounded.Menu` button outside the search bar **only** when a menu/drawer exists (`onMenuClick != null`).
+  - **Center slot:** `56.dp` `CircleShape` search pill in `surfaceContainerHigh` with localized `"Search <domain items>"` / `"Cerca <elementi>"` text (no icon inside the pill) that opens `AppSearchView`. Search MUST ALWAYS reside exclusively in `SparkTopAppBar` (never inline inside screen body content) and, if used in any screen or secondary tab, MUST stay persistent across all top-level screens of the app. Title fallback (`ExpressiveType.appBarTitle`) is used for top-level screens when the entire app has no search.
+  - **Trailing slot:** `SparkTopBarActionGroup` (`1..3` connected `48.dp` tonal buttons in `surfaceContainerHigh` with `2.dp` spacing, `24.dp` outer corners, and `8.dp` inner corners). On secondary navigation bar tabs (other than the first tab), a simple single-item add action (when not using an expandable `FloatingActionButtonMenu`) is placed here as an `Icons.Rounded.Add` button strictly in the **rightmost (last)** position instead of a floating FAB.
+- **Second-level screens & Settings (`SparkSecondaryTopAppBar` / `MediumFlexibleTopAppBar`):**
+  - Mandatory default for all second-level screens (detail, sub-screens) and `SettingsScreen`, replacing Small `TopAppBar` and `LargeTopAppBar`.
+  - Uses M3 Expressive `MediumFlexibleTopAppBar` (`112.dp` expanded / `136.dp` with subtitle → `64.dp` collapsed) with `TopAppBarDefaults.exitUntilCollapsedScrollBehavior()`, `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)`, `CircularBackButton`, optional `subtitle`, and optional trailing `SparkTopBarActionGroup`.
+
+For the complete Composable blueprints and rules, see [`../SKILL.md`](../SKILL.md) Sections **13**, **14**, and **21.8**.
+
 ### Esempio Jetpack Compose
 ```kotlin
 @Composable fun BottomAppBarExample() {
@@ -476,8 +487,8 @@ NavigationBarItem(
 
 ### Floating Pill Dock Navigation Bar (Impact style, max 4 items)
 For apps that use the **Impact style** (Expressive Dynamic), the bottom navigation bar uses the floating pill dock:
-* **Icon visible ONLY on click or selection:** unselected tabs show **only the text**, with no icon. When a tab is tapped, the icon appears to the left of the text with an `AnimatedVisibility` animation and `MaterialTheme.motionScheme.fastSpatialSpec()` + `fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())`.
-* **Section-to-section fade transition:** switching between top-level navigation bar sections uses exclusively a fade transition (`fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) togetherWith fadeOut(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec())`), keeping the exact same animation duration/spec.
+* **Icon visible ONLY on click or selection:** unselected tabs show **only the text**, with no icon. When a tab is tapped, the icon appears to the left of the text with `AnimatedVisibility` (`expandHorizontally(MaterialTheme.motionScheme.fastSpatialSpec(), expandFrom = Alignment.Start)` + `fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())`) alongside `animateDpAsState(..., MaterialTheme.motionScheme.fastSpatialSpec())` for horizontal pill padding.
+* **Section-to-section transition (M3 Expressive Spring Fade-Through + Subtle Scale):** switching between top-level navigation bar sections in `NavDisplay` (across `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` via `rememberSparkNavTransitions`) uses `fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + scaleIn(0.96f, MaterialTheme.motionScheme.defaultSpatialSpec())` togetherWith `fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())` (`targetContentZIndex = 1f`, `SizeTransform(clip = false)`).
 * **Disappearance / Reappearance Animation (Downward Slide + Fade Out with Motion-Physics):** when hiding or showing the bar (`visible: Boolean`), it animates downward with `slideOutVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), targetOffsetY = { it }) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())` and reappears with `slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), initialOffsetY = { it }) + fadeIn(MaterialTheme.motionScheme.fastEffectsSpec())` using bouncy M3 Expressive motion-physics.
 * **Animated active pill:** the active pill uses `surfaceContainerHighest` and resizes with `animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())`.
 * **Maximum 4 items (no fallback):** a strict limit of 4 items (`items.size in 2..4`). No fallback: the application's flows must condense every section into at most 4 tabs.
@@ -500,6 +511,7 @@ fun ExpressiveImpactNavigationBar(
     val barSlideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val barFadeEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val pillResizeSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
+    val pillPaddingSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val fastEffectsColor = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
 
     AnimatedVisibility(
@@ -543,6 +555,11 @@ fun ExpressiveImpactNavigationBar(
                             animationSpec = fastEffectsColor,
                             label = "pillContentColor"
                         )
+                        val horizontalPadding by animateDpAsState(
+                            targetValue = if (isSelected) 18.dp else 14.dp,
+                            animationSpec = pillPaddingSpatialSpec,
+                            label = "pillHorizontalPadding"
+                        )
 
                         Surface(
                             shape = CircleShape,
@@ -558,13 +575,19 @@ fun ExpressiveImpactNavigationBar(
                                 )
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = if (isSelected) 18.dp else 14.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AnimatedVisibility(
                                     visible = isSelected,
-                                    enter = expandHorizontally(animationSpec = pillResizeSpatialSpec) + fadeIn(barFadeEffectsSpec),
-                                    exit = shrinkHorizontally(animationSpec = pillResizeSpatialSpec) + fadeOut(barFadeEffectsSpec)
+                                    enter = expandHorizontally(
+                                        animationSpec = pillResizeSpatialSpec,
+                                        expandFrom = Alignment.Start
+                                    ) + fadeIn(barFadeEffectsSpec),
+                                    exit = shrinkHorizontally(
+                                        animationSpec = pillResizeSpatialSpec,
+                                        shrinkTowards = Alignment.Start
+                                    ) + fadeOut(barFadeEffectsSpec)
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(

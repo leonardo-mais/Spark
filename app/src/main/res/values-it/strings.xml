@@ -16,8 +16,10 @@
     <string name="home_metric_release">CI/CD Release</string>
     <string name="home_metric_release_value">CI/CD</string>
     <string name="action_settings">Impostazioni</string>
+    <string name="action_menu">Menu</string>
     <string name="back">Indietro</string>
-    <string name="search_placeholder">Cerca…</string>
+    <string name="search_placeholder">Cerca elementi</string>
+    <string name="search_placeholder_format">Cerca %1$s</string>
     <string name="action_clear">Cancella</string>
     <string name="search_history">Ricerche recenti</string>
 

@@ -4,13 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,11 +37,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,11 +53,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -75,10 +80,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import it.spark.app.R
 import it.spark.app.presentation.theme.ExpressiveType
+import it.spark.app.presentation.theme.FlexAppBarTitleFont
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -88,6 +97,7 @@ import java.time.format.FormatStyle
  * Medium FAB (68x68 dp, 20dp squircle, icon only, no text).
  * This is the mandatory default FAB size. See the spark-jetpack skill, section 7.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediumFAB(
     icon: ImageVector,
@@ -99,7 +109,7 @@ fun MediumFAB(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
         label = "fab_spring_scale"
     )
 
@@ -296,40 +306,55 @@ fun ExpressiveImpactNavigationBar(
     items: List<ExpressiveNavItem>,
     selectedRoute: Any,
     onItemSelected: (ExpressiveNavItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    visible: Boolean = true
 ) {
     require(items.size in 2..4) {
         "ExpressiveImpactNavigationBar supports a strict maximum of 4 elements (provided: ${items.size}). " +
             "Condense the information architecture into at most 4 sections."
     }
 
-    val spatialSpec = spring<IntSize>(dampingRatio = 1.0f, stiffness = 420f)
+    val barSlideSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val barFadeEffectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val pillResizeSpatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        contentAlignment = Alignment.Center
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            animationSpec = barSlideSpatialSpec,
+            initialOffsetY = { fullHeight -> fullHeight }
+        ) + fadeIn(animationSpec = barFadeEffectsSpec),
+        exit = slideOutVertically(
+            animationSpec = barSlideSpatialSpec,
+            targetOffsetY = { fullHeight -> fullHeight }
+        ) + fadeOut(animationSpec = barFadeEffectsSpec)
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-                    .animateContentSize(animationSpec = spatialSpec),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                items.forEach { item ->
-                    val isSelected = item.route == selectedRoute
-                    ExpressiveImpactNavItemView(
-                        item = item,
-                        isSelected = isSelected,
-                        onClick = { onItemSelected(item) }
-                    )
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .animateContentSize(animationSpec = pillResizeSpatialSpec),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEach { item ->
+                        val isSelected = item.route == selectedRoute
+                        ExpressiveImpactNavItemView(
+                            item = item,
+                            isSelected = isSelected,
+                            onClick = { onItemSelected(item) }
+                        )
+                    }
                 }
             }
         }
@@ -344,10 +369,10 @@ private fun ExpressiveImpactNavItemView(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Fast 80ms effects for snappy pill color transitions, critically damped spring (no bounce) for spatial resizing
-    val fastEffectsColor = tween<Color>(durationMillis = 80)
-    val fastEffectsFloat = tween<Float>(durationMillis = 80)
-    val spatialSpec = spring<IntSize>(dampingRatio = 1.0f, stiffness = 420f)
+    val fastEffectsColor = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val fastEffectsFloat = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    val fastSpatialSizeSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
+    val fastSpatialDpSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
 
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -369,6 +394,12 @@ private fun ExpressiveImpactNavItemView(
         label = "pillContentColor"
     )
 
+    val horizontalPadding by animateDpAsState(
+        targetValue = if (isSelected) 18.dp else 14.dp,
+        animationSpec = fastSpatialDpSpec,
+        label = "pillHorizontalPadding"
+    )
+
     Surface(
         shape = CircleShape,
         color = containerColor,
@@ -384,15 +415,21 @@ private fun ExpressiveImpactNavItemView(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = if (isSelected) 18.dp else 14.dp, vertical = 10.dp),
+                .padding(horizontal = horizontalPadding, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             // Icon appears on selection
             AnimatedVisibility(
                 visible = isSelected,
-                enter = expandHorizontally(animationSpec = spatialSpec) + fadeIn(animationSpec = fastEffectsFloat),
-                exit = shrinkHorizontally(animationSpec = spatialSpec) + fadeOut(animationSpec = fastEffectsFloat)
+                enter = expandHorizontally(
+                    animationSpec = fastSpatialSizeSpec,
+                    expandFrom = Alignment.Start
+                ) + fadeIn(animationSpec = fastEffectsFloat),
+                exit = shrinkHorizontally(
+                    animationSpec = fastSpatialSizeSpec,
+                    shrinkTowards = Alignment.Start
+                ) + fadeOut(animationSpec = fastEffectsFloat)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -475,59 +512,109 @@ fun ExpressivePrimaryActionButton(
 }
 
 /**
- * Pill Search Top Bar (72dp container with 56dp inner pill).
+ * Action descriptor for [SparkTopBarActionGroup] inside [SparkTopAppBar].
  */
+@Immutable
+data class SparkTopBarAction(
+    val icon: ImageVector,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+    val isActive: Boolean = false,
+    val enabled: Boolean = true
+)
+
+/**
+ * Connected M3 Expressive tonal icon button group for the trailing side of [SparkTopAppBar].
+ * Renders 1..3 actions: a single action is a 48.dp circle; multiple actions share 2.dp spacing,
+ * 24.dp outer corners, and 8.dp inner corners that morph smoothly on press or active state.
+ *
+ * Note: On secondary navigation bar screens (tabs other than the first), a simple single-item add
+ * action ([Icons.Rounded.Add], instead of a floating FAB) must be placed as the last (rightmost)
+ * entry in [actions].
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppSearchTopBar(
-    placeholderText: String,
-    onSearchClick: () -> Unit,
-    onProfileClick: () -> Unit,
-    profileContentDescription: String,
+fun SparkTopBarActionGroup(
+    actions: List<SparkTopBarAction>,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .height(72.dp)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+    if (actions.isEmpty()) return
+
+    val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val radiusSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceBright,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onSearchClick)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+        actions.forEachIndexed { index, action ->
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+
+            val targetInnerRadius = when {
+                actions.size == 1 -> 24.dp
+                action.isActive -> 24.dp
+                isPressed -> 14.dp
+                else -> 8.dp
+            }
+            val innerRadius by animateDpAsState(
+                targetValue = targetInnerRadius,
+                animationSpec = radiusSpec,
+                label = "topBarActionInnerRadius"
+            )
+
+            val containerColor by animateColorAsState(
+                targetValue = if (action.isActive) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                animationSpec = colorSpec,
+                label = "topBarActionContainerColor"
+            )
+
+            val contentColor by animateColorAsState(
+                targetValue = if (action.isActive) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                animationSpec = colorSpec,
+                label = "topBarActionContentColor"
+            )
+
+            val shape = when {
+                actions.size == 1 -> CircleShape
+                index == 0 -> RoundedCornerShape(
+                    topStart = 24.dp,
+                    bottomStart = 24.dp,
+                    topEnd = innerRadius,
+                    bottomEnd = innerRadius
+                )
+                index == actions.lastIndex -> RoundedCornerShape(
+                    topStart = innerRadius,
+                    bottomStart = innerRadius,
+                    topEnd = 24.dp,
+                    bottomEnd = 24.dp
+                )
+                else -> RoundedCornerShape(innerRadius)
+            }
+
+            Surface(
+                onClick = action.onClick,
+                enabled = action.enabled,
+                shape = shape,
+                color = containerColor,
+                contentColor = contentColor,
+                interactionSource = interactionSource,
+                modifier = Modifier.size(48.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = placeholderText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = onProfileClick,
-                    modifier = Modifier.size(40.dp)
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Outlined.AccountCircle,
-                        contentDescription = profileContentDescription,
-                        tint = MaterialTheme.colorScheme.onSurface
+                        imageVector = action.icon,
+                        contentDescription = action.contentDescription,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -536,8 +623,240 @@ fun AppSearchTopBar(
 }
 
 /**
- * Full-screen Search View with automatic keyboard focus on open and doubled-speed (80ms) fade.
+ * Default Spark! Top App Bar in Search mode.
+ * Search MUST ALWAYS reside exclusively here in the top bar (never inline inside screen body content)
+ * and, whenever any screen or secondary tab in the app includes search, must stay persistent across
+ * all top-level screens. Shows an optional leading menu icon outside the search pill (only when
+ * [onMenuClick] is provided), a 56.dp centered pill search field with contextual localized text
+ * (e.g. "Search recipes" / "Cerca ricette"), and a trailing [SparkTopBarActionGroup].
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SparkTopAppBar(
+    searchPlaceholder: String,
+    onSearchClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: List<SparkTopBarAction> = emptyList(),
+    onMenuClick: (() -> Unit)? = null,
+    menuContentDescription: String? = null,
+    isScrolled: Boolean = false
+) {
+    SparkTopAppBarContainer(
+        modifier = modifier,
+        actions = actions,
+        onMenuClick = onMenuClick,
+        menuContentDescription = menuContentDescription,
+        navigationIcon = null,
+        isScrolled = isScrolled
+    ) {
+        Surface(
+            onClick = onSearchClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(1f)
+                .height(56.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = searchPlaceholder,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Default Spark! Top App Bar in Title fallback mode.
+ * Used for top-level screens when the entire app has no search. Second-level screens (detail,
+ * sub-screens) and Settings MUST use [SparkSecondaryTopAppBar] (`MediumFlexibleTopAppBar`).
+ * Renders the app or screen title in restrained expressive typography ([ExpressiveType.appBarTitle]),
+ * an optional leading menu or back button, and a trailing [SparkTopBarActionGroup].
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SparkTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: List<SparkTopBarAction> = emptyList(),
+    onMenuClick: (() -> Unit)? = null,
+    menuContentDescription: String? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    isScrolled: Boolean = false
+) {
+    SparkTopAppBarContainer(
+        modifier = modifier,
+        actions = actions,
+        onMenuClick = onMenuClick,
+        menuContentDescription = menuContentDescription,
+        navigationIcon = navigationIcon,
+        isScrolled = isScrolled
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = title,
+                style = ExpressiveType.appBarTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SparkTopAppBarContainer(
+    actions: List<SparkTopBarAction>,
+    onMenuClick: (() -> Unit)?,
+    menuContentDescription: String?,
+    navigationIcon: (@Composable () -> Unit)?,
+    isScrolled: Boolean,
+    modifier: Modifier = Modifier,
+    centerContent: @Composable RowScope.() -> Unit
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (isScrolled) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
+        label = "topAppBarContainerColor"
+    )
+    val resolvedMenuDescription = menuContentDescription ?: stringResource(R.string.action_menu)
+    val startPadding = when {
+        onMenuClick != null -> 4.dp
+        navigationIcon != null -> 12.dp
+        else -> 16.dp
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = containerColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(72.dp)
+                .padding(start = startPadding, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onMenuClick != null) {
+                IconButton(
+                    onClick = onMenuClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Menu,
+                        contentDescription = resolvedMenuDescription,
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+            } else if (navigationIcon != null) {
+                navigationIcon()
+                Spacer(modifier = Modifier.width(12.dp))
+            }
+
+            centerContent()
+
+            if (actions.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(10.dp))
+                SparkTopBarActionGroup(actions = actions)
+            }
+        }
+    }
+}
+
+/**
+ * Default Spark! Top App Bar for second-level screens (detail, sub-screens, and Settings).
+ * Built on Material 3 Expressive [MediumFlexibleTopAppBar] (`112.dp` expanded / `136.dp` with
+ * subtitle -> `64.dp` collapsed), paired with [CircularBackButton], optional trailing
+ * [SparkTopBarActionGroup], and tonal scroll transition (`surface` -> `surfaceContainer`).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun SparkSecondaryTopAppBar(
+    title: String,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    actions: List<SparkTopBarAction> = emptyList(),
+    scrollBehavior: TopAppBarScrollBehavior? = null
+) {
+    MediumFlexibleTopAppBar(
+        title = {
+            Text(
+                text = title,
+                fontFamily = FlexAppBarTitleFont,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        modifier = modifier,
+        subtitle = subtitle?.let { text ->
+            {
+                Text(
+                    text = text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        navigationIcon = {
+            Box(modifier = Modifier.padding(start = 12.dp, end = 4.dp)) {
+                CircularBackButton(onClick = onNavigateBack)
+            }
+        },
+        actions = {
+            if (actions.isNotEmpty()) {
+                SparkTopBarActionGroup(
+                    actions = actions,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            subtitleContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            actionIconContentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        scrollBehavior = scrollBehavior
+    )
+}
+
+/**
+ * Full-screen Search View with automatic keyboard focus on open and M3 Expressive fast effects fade.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppSearchView(
     expanded: Boolean,
@@ -569,8 +888,8 @@ fun AppSearchView(
         onExpandedChange(false)
     }
 
-    // Doubled-speed fade animation (80ms)
-    val fastFadeSpec = tween<Float>(durationMillis = 80)
+    // M3 Expressive fast effects fade animation
+    val fastFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     AnimatedVisibility(
         visible = expanded,
