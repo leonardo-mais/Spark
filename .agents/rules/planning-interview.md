@@ -25,6 +25,8 @@ The method is described in the `grill-me` skill (`.agents/skills/grill-me/SKILL.
 5. **No code during the interview.** The agent writes no application code until the plan is approved.
 6. **Hand over to the plan.** The confirmed decision log feeds the `plan` skill, which writes `specifications.md` and the milestone plan. The user approves the plan explicitly.
 
+For UI work, the product designer captures the task brief and scope of design changes during discovery. The component designer consumes the confirmed brief in the plan, using the existing plan approval step. For an existing app, carry forward confirmed navigation, screen structure and flows unless the user asks to change them.
+
 ## Exceptions
 
 - Small fixes that change no requirement (a typo, a style adjustment, a bug with a clear reproduction) skip the interview.

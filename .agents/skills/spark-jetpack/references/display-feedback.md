@@ -136,97 +136,7 @@ checkable, dismissible, or clickable.
 
 ## 4. Lists
 
-> [!IMPORTANT]
-> **M3 Expressive Update:** Dec 2025 - Added expressive list (Recommended for new designs). New visual styles: Standard or segmented, Highlighted selection states, Flexible slots (https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29)
-
-> **Linee Guida di Design:** **Remember**: When needed, use [LazyVerticalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable) and [LazyHorizontalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable)
-
-`Unit`
-              
-                `@ComposableLazyVerticalGrid(    columns: GridCells,    modifier: Modifier,    state: LazyGridState,    contentPadding: PaddingValues,    reverseLayout: Boolean,    verticalArrangement: Arrangement.Vertical,    horizontalArrangement: Arrangement.Horizontal,    flingBehavior: FlingBehavior,    userScrollEnabled: Boolean,    overscrollEffect: OverscrollEffect?,    cacheWindow: LazyLayoutCacheWindow,    content: LazyGridScope.() -> Unit)`
-
-### Main composable signatures
-```kotlin
-@Composable
-fun LazyVerticalGrid(
-     columns: GridCells,
-    modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    reverseLayout: Boolean = false,
-    verticalArrangement: Arrangement.Vertical = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
-    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
-    userScrollEnabled: Boolean = true,
-    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
-    cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
-    content: LazyGridScope.() -> Unit): Unit
-
-@Composable
-fun LazyHorizontalGrid(
-     rows: GridCells,
-    modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    reverseLayout: Boolean = false,
-    horizontalArrangement: Arrangement.Horizontal = if (!reverseLayout) Arrangement.Start else Arrangement.End,
-    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
-    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
-    userScrollEnabled: Boolean = true,
-    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
-    cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
-    content: LazyGridScope.() -> Unit): Unit
-
-```
-
-### Esempio Jetpack Compose
-```kotlin
-@Composable
-private fun OrderButtons(
-    resetOrder: () -> Unit,
-    orderAlphabetically: () -> Unit,
-    orderByLength: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        var selectedIndex by remember { mutableIntStateOf(0) }
-        val options = listOf("Reset", "Alphabetical", "Length")
-
-        SingleChoiceSegmentedButtonRow {
-            options.forEachIndexed { index, label ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = options.size
-                    ),
-                    onClick = {
-                        Log.d("AnimatedOrderedList", "selectedIndex: $selectedIndex")
-                        selectedIndex = index
-                        when (options[selectedIndex]) {
-                            "Reset" -> resetOrder()
-                            "Alphabetical" -> orderAlphabetically()
-                            "Length" -> orderByLength()
-                        }
-                    },
-                    selected = index == selectedIndex
-                ) {
-                    Text(label)
-                }
-            }
-        }
-    }
-}
-```
-
-### Official references
-* **Remember:** [https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable)
-* **Remember:** [https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable)
-* **Updates:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29)
-* **Link:** [https://developer.android.com/develop/ui/compose/lists](https://developer.android.com/develop/ui/compose/lists)
-
----
+[Lists](components/lists.md)
 
 ## 5. Snackbar
 
@@ -266,63 +176,8 @@ Scaffold(
 
 ## 6. Loading & progress - Loading indicator
 
-`Unit`
-              
-                `@ExperimentalMaterial3ExpressiveApi@ComposableLoadingIndicator(    modifier: Modifier,    color: Color,    polygons: List<RoundedPolygon>)`
-
-### Esempio Jetpack Compose
-```kotlin
-@ExperimentalMaterial3ExpressiveApi@Composable fun LoadingIndicator(    modifier: Modifier = Modifier,    color: Color = LoadingIndicatorDefaults.indicatorColor,    polygons: List<RoundedPolygon> = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons): Unit
-```
-
-### Official references
-* **Link:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/LoadingIndicator.composable](https://developer.android.com/reference/kotlin/androidx/compose/material3/LoadingIndicator.composable)
-
----
+[Loading indicator](components/loading-indicator.md)
 
 ## 7. Loading & progress - Progress indicator
 
-> [!IMPORTANT]
-> **M3 Expressive Update:** Aug 2024 - The progress indicators have configurations for height and wavy shape. Choose the visual style that best fits your product. Prefer Shape: Wavy
-
-> **Linee Guida di Design:** **Linear**: https://developer.android.com/reference/kotlin/androidx/compose/material3/LinearProgressIndicator.composable#LinearProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp,kotlin.Function1)
-> **Linee Guida di Design:** **Circular**: https://developer.android.com/reference/kotlin/androidx/compose/material3/CircularProgressIndicator.composable#CircularProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.unit.Dp,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp)
-
-`Unit`
-              
-                `@ComposableLinearProgressIndicator(    modifier: Modifier,    color: Color,    trackColor: Color,    strokeCap: StrokeCap,    gapSize: Dp)`
-
-### Main composable signatures
-```kotlin
-@Composable
-fun LinearProgressIndicator(
-     modifier: Modifier = Modifier,
-    color: Color = ProgressIndicatorDefaults.linearColor,
-    trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
-    strokeCap: StrokeCap = ProgressIndicatorDefaults.LinearStrokeCap,
-    gapSize: Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize): Unit
-
-@Composable
-fun LinearProgressIndicator(
-     progress: Float,
-    modifier: Modifier = Modifier,
-    color: Color = ProgressIndicatorDefaults.linearColor,
-    trackColor: Color = ProgressIndicatorDefaults.linearTrackColor,
-    strokeCap: StrokeCap = ProgressIndicatorDefaults.LinearStrokeCap): Unit
-
-```
-
-### Esempio Jetpack Compose
-```kotlin
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.Alignment
-
-Column(horizontalAlignment = Alignment.CenterHorizontally) { LinearProgressIndicator() }
-```
-
-### Official references
-* **Linear:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/LinearProgressIndicator.composable#LinearProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp,kotlin.Function1](https://developer.android.com/reference/kotlin/androidx/compose/material3/LinearProgressIndicator.composable#LinearProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp,kotlin.Function1)
-* **Circular:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/CircularProgressIndicator.composable#CircularProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.unit.Dp,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp](https://developer.android.com/reference/kotlin/androidx/compose/material3/CircularProgressIndicator.composable#CircularProgressIndicator(kotlin.Function0,androidx.compose.ui.Modifier,androidx.compose.ui.graphics.Color,androidx.compose.ui.unit.Dp,androidx.compose.ui.graphics.Color,androidx.compose.ui.graphics.StrokeCap,androidx.compose.ui.unit.Dp)
-
----
+[Progress indicator](components/progress-indicator.md)

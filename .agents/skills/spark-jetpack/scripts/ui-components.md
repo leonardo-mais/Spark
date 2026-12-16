@@ -25,7 +25,8 @@
 
 ### Lists
 **Remember**: When needed, use [LazyVerticalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable) and [LazyHorizontalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable)
-**Updates**: Dec 2025 - Added expressive list (Recommended for new designs). New visual styles: Standard or segmented, Highlighted selection states, Flexible slots (https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29)
+**Updates**: Choose standard or segmented list rows, with slots and selection behavior appropriate to the task.
+**Material**: https://m3.material.io/components/lists/overview
 **Link**: https://developer.android.com/develop/ui/compose/lists
 
 ### Menus
@@ -71,8 +72,9 @@
 Buttons allow users to take actions, and make choices, with a single tap. For full documentation on the usage, behavior, and attributes of different types of Material buttons, see:
 **Common buttons**: https://github.com/material-components/material-components-android/blob/master/docs/components/CommonButton.md
 **Button groups**: https://github.com/material-components/material-components-android/blob/master/docs/components/ButtonGroup.md
-**Split button**: https://github.com/material-components/material-components-android/blob/master/docs/components/SplitButton.md
-**Toggle button groups**: The segmented button is being deprecated. Use the connected button group instead
+**Split button**: https://m3.material.io/components/split-button/overview
+**Segmented buttons**: https://m3.material.io/components/segmented-buttons/overview
+**FAB menu**: https://m3.material.io/components/fab-menu/overview
 **Icon buttons**: https://github.com/material-components/material-components-android/blob/master/docs/components/IconButton.md
 **Floating action buttons (FABs)**: https://github.com/material-components/material-components-android/blob/master/docs/components/FloatingActionButton.md
 **Extended floating action buttons (Extended FABs)**: https://github.com/material-components/material-components-android/blob/master/docs/components/ExtendedFloatingActionButton.md

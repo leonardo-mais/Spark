@@ -1,22 +1,5 @@
-# Material 3 Expressive - Loading indicator
+# Loading indicator
 
-**Category:** `display-feedback`  
-**Sezione Principale:** [Display & Feedback](../display-feedback.md)
+<!-- Reviewed component guidance -->
 
----
-
-## 6. Loading & progress - Loading indicator
-
-`Unit`
-              
-                `@ExperimentalMaterial3ExpressiveApi@ComposableLoadingIndicator(    modifier: Modifier,    color: Color,    polygons: List<RoundedPolygon>)`
-
-### Esempio Jetpack Compose
-```kotlin
-@ExperimentalMaterial3ExpressiveApi@Composable fun LoadingIndicator(    modifier: Modifier = Modifier,    color: Color = LoadingIndicatorDefaults.indicatorColor,    polygons: List<RoundedPolygon> = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons): Unit
-```
-
-### Official references
-* **Link:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/LoadingIndicator.composable](https://developer.android.com/reference/kotlin/androidx/compose/material3/LoadingIndicator.composable)
-
----
+Use a loading indicator to communicate ongoing work whose wait is perceptible. Use `LoadingIndicator` or `ContainedLoadingIndicator` when a morphing shape fits the prominence of the operation. For a known fraction, use an API with progress support and expose the value. Preserve status with animation disabled. [Material loading indicator](https://m3.material.io/components/loading-indicator/overview) · [AndroidX release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3)

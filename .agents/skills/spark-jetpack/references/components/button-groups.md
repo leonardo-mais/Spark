@@ -1,23 +1,5 @@
-# Material 3 Expressive - Button groups
+# Button groups
 
-**Category:** `actions`  
-**Sezione Principale:** [Actions & Buttons](../actions.md)
+<!-- Reviewed component guidance -->
 
----
-
-## 7. Buttons - Button groups
-
-> **Linee Guida di Design:** **Toggle button groups**: The segmented button is being deprecated. Use the connected button group instead
-
-### Esempio Jetpack Compose
-```kotlin
-> **M3 Expressive update:** the old SegmentedButton is deprecated in favor of the Connected Button Group.
-// Connected Button Group in M3 Expressive:
-ButtonGroup(
-    modifier = Modifier.fillMaxWidth()
-) {
-    // Connected buttons with morphing corner radius
-}
-```
-
----
+Use connected button groups for related controls that benefit from shared containment. Pick momentary actions, exclusive selection or independent toggles to match how state is stored. Show the selected state through semantics and visible treatment. A split button gives a default action its own related menu. [Material button groups](https://m3.material.io/components/button-groups/overview) · [Compose API](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary)

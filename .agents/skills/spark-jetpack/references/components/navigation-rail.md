@@ -1,25 +1,5 @@
-# Material 3 Expressive - Navigation rail
+# Navigation rail
 
-**Category:** `navigation`  
-**Sezione Principale:** [Navigation & App Bars](../navigation.md)
+<!-- Reviewed component guidance -->
 
----
-
-## 7. Navigation rail
-
-> [!IMPORTANT]
-> **M3 Expressive Update:** May 2025 -  A collapsed and expanded navigation rail have been introduced to replace the baseline nav rail. The expanded nav rail is meant to replace the navigation drawer. More on M3 Expressive
-
-[Navigation rail](https://m3.material.io/components/navigation-rail/overview)
-lets people switch between UI views on mid-sized devices. There are two types of
-navigation rail.
-
-### Esempio Jetpack Compose
-```kotlin
-There's also a method for detecting if navigation items have been reselected:
-```
-
-### Official references
-* **Link:** [https://github.com/material-components/material-components-android/blob/master/docs/components/NavigationRail.md](https://github.com/material-components/material-components-android/blob/master/docs/components/NavigationRail.md)
-
----
+Use a rail when extra horizontal space makes peer destinations easier to reach. Reuse the same destination keys, selected state and history as the compact navigation shell. A `WideNavigationRail` can display labels in its expanded state. Reserve modal presentation for layouts that cannot afford that width. [Material rail](https://m3.material.io/components/navigation-rail/overview) · [WideNavigationRail API](https://developer.android.com/reference/kotlin/androidx/compose/material3/WideNavigationRail.composable)

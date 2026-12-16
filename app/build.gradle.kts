@@ -1,8 +1,16 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.TaskAction
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -45,7 +53,7 @@ if (isReleaseBuildRequested) {
 
 android {
     namespace = "it.spark.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "it.spark.app"
@@ -89,15 +97,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf(
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi"
-        )
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -107,6 +106,17 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        freeCompilerArgs.addAll(
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
+            "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi"
+        )
     }
 }
 
@@ -153,37 +163,44 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
 }
 
-android.applicationVariants.all {
-    val variant = this
-    val variantName = variant.name.replaceFirstChar { it.uppercase() }
-    val buildTypeName = variant.buildType.name
+abstract class CopyApkToRootTask : DefaultTask() {
+    @get:InputDirectory
+    abstract val apkFolder: DirectoryProperty
 
-    val copyTask = tasks.register("copy${variantName}ApkToRoot") {
-        doLast {
-            val searchDirs = listOf(
-                layout.buildDirectory.dir("outputs/apk/$buildTypeName").get().asFile,
-                File(project.buildDir, "outputs/apk/$buildTypeName")
-            )
-            var copied = false
-            for (dir in searchDirs) {
-                if (dir.exists()) {
-                    val apkFile = dir.listFiles()?.firstOrNull { it.name.endsWith(".apk") && !it.name.contains("unsigned") }
-                        ?: dir.listFiles()?.firstOrNull { it.name.endsWith(".apk") }
-                    if (apkFile != null) {
-                        val targetDir = rootProject.file("apk")
-                        targetDir.mkdirs()
-                        val targetFile = File(targetDir, "$propAppName-v$propVersionName-b$propVersionCode-$buildTypeName.apk")
-                        apkFile.copyTo(targetFile, overwrite = true)
-                        println("[copyApkToRoot] Placed APK: ${targetFile.absolutePath} (${targetFile.length()} bytes)")
-                        copied = true
-                        break
-                    }
-                }
-            }
-            if (!copied) {
-                println("[copyApkToRoot] WARNING: could not find the generated APK in the search directories")
-            }
+    @get:Internal
+    abstract val builtArtifactsLoader: Property<BuiltArtifactsLoader>
+
+    @get:Input
+    abstract val targetFileName: Property<String>
+
+    @get:Input
+    abstract val outputDirPath: Property<String>
+
+    @TaskAction
+    fun copyApk() {
+        val builtArtifacts = builtArtifactsLoader.get().load(apkFolder.get())
+            ?: throw GradleException("Cannot load built artifacts from ${apkFolder.get().asFile}")
+        val apkFile = builtArtifacts.elements.firstOrNull()?.outputFile?.let(::File)
+            ?: throw GradleException("No APK artifact found in ${apkFolder.get().asFile}")
+        val targetDir = File(outputDirPath.get()).apply { mkdirs() }
+        val targetFile = File(targetDir, targetFileName.get())
+        apkFile.copyTo(targetFile, overwrite = true)
+        println("[copyApkToRoot] Placed APK: ${targetFile.absolutePath} (${targetFile.length()} bytes)")
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val buildTypeName = variant.buildType ?: variant.name
+        val copyTask = tasks.register<CopyApkToRootTask>("copy${variantName}ApkToRoot") {
+            apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+            builtArtifactsLoader.set(variant.artifacts.getBuiltArtifactsLoader())
+            targetFileName.set("$propAppName-v$propVersionName-b$propVersionCode-$buildTypeName.apk")
+            outputDirPath.set(rootProject.file("apk").absolutePath)
+        }
+        afterEvaluate {
+            tasks.findByName("assemble$variantName")?.finalizedBy(copyTask)
         }
     }
-    variant.assembleProvider.get().finalizedBy(copyTask)
 }

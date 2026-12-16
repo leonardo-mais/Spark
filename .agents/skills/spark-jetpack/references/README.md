@@ -2,14 +2,14 @@
 
 This archive contains the official guidelines, Composable signatures, tokens and ready-to-use code snippets for Jetpack Compose, compliant with **Material 3 Expressive**.
 
-All data is generated and updated automatically by the `scripts/download_references.py` script, starting from `scripts/ui-components.md`.
+Start with the [component decision catalog](component-selection.md). Reviewed cards record design intent and AndroidX version limits. The reference updater preserves these cards while refreshing other entries. Confirm code samples against the project's resolved artifact.
 
 ## Main categories
 
 | Category | Description | Reference file | Included components |
 |---|---|---|---|
 | **Navigation & App Bars** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for navigation components (TopAppBars, Toolbars, NavBars, WideNavigationRail, Drawer, Tabs), compliant with Material 3 Expressive. | [navigation.md](./navigation.md) | App bars, Tabs, Toolbars, Floating bar, Navigation bar, Navigation drawer, Navigation rail |
-| **Actions & Buttons** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for buttons and action elements (Common Buttons, SplitButton, Connected ButtonGroups, IconButtons, FABs), compliant with Material 3 Expressive. | [actions.md](./actions.md) | Common buttons, Button groups, Split button, Icon buttons, Floating action buttons (FABs), Extended floating action buttons (Extended FABs), Button groups |
+| **Actions & Buttons** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for buttons and action elements (Common Buttons, SplitButton, Connected ButtonGroups, IconButtons, FABs), compliant with Material 3 Expressive. | [actions.md](./actions.md) | Common buttons, Button groups, Split button, Icon buttons, Floating action buttons (FABs), Extended floating action buttons (Extended FABs) |
 | **Inputs & Selection Controls** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for text fields, expressive sliders, selectors and date/time pickers, compliant with Material 3 Expressive. | [inputs.md](./inputs.md) | Checkbox, Radio button, Sliders, Switch, Text fields, Date picker, Time picker |
 | **Containment & Surfaces** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for cards, sheets (bottom & side sheets), dialogs, menus and search, compliant with Material 3 Expressive. | [containment-surfaces.md](./containment-surfaces.md) | Cards, Dialogs, Divider, Menus, Search, Tooltips, Bottom sheets, Side sheets |
 | **Display & Feedback** | This document collects the Jetpack Compose signatures, parameters, variants and patterns for expressive lists, carousels, chips, badges, wavy progress indicators and snackbars, compliant with Material 3 Expressive. | [display-feedback.md](./display-feedback.md) | Badges, Carousel, Chips, Lists, Snackbar, Loading indicator, Progress indicator |
@@ -21,7 +21,6 @@ To read the specifications and code of a single element directly:
 * [App bars](./components/app-bars.md) (`navigation`)
 * [Badges](./components/badges.md) (`display-feedback`)
 * [Bottom sheets](./components/bottom-sheets.md) (`containment-surfaces`)
-* [Button groups](./components/button-groups.md) (`actions`)
 * [Button groups](./components/button-groups.md) (`actions`)
 * [Cards](./components/cards.md) (`containment-surfaces`)
 * [Carousel](./components/carousel.md) (`display-feedback`)
@@ -54,3 +53,6 @@ To read the specifications and code of a single element directly:
 * [Time picker](./components/time-picker.md) (`inputs`)
 * [Toolbars](./components/toolbars.md) (`navigation`)
 * [Tooltips](./components/tooltips.md) (`containment-surfaces`)
+* [Motion scheme](components/motion-scheme.md)
+* [FAB menu](components/fab-menu.md)
+* [Segmented button](components/segmented-buttons.md)

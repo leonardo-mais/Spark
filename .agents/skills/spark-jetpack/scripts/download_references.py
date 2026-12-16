@@ -4,7 +4,7 @@ M3 Expressive - UI Components Reference Downloader & Formatter
 Questo script scarica la documentazione ufficiale dei componenti Material 3 / Jetpack Compose
 elencati in 'ui-components.md' e genera file di documentazione puliti, ordinati e strutturati
 all'interno della cartella 'references/', integrando:
-- Decision Trees all'inizio di ogni file di categoria
+- A single decision catalog shared by all categories
 - Import esatti e snippet 100% conformi a Material 3 Expressive, Navigation 3 e alle regole Spark!
 - Cross-reference diretti ai moduli ufficiali Google in '.agents/skills/'
 - Modalità di fallback offline automatica (preserva descrizioni e firme già estratte se la rete non è disponibile)
@@ -19,6 +19,7 @@ import hashlib
 import argparse
 import subprocess
 import html
+import shutil
 from pathlib import Path
 from html.parser import HTMLParser
 
@@ -36,6 +37,8 @@ CATEGORY_MAP = {
 
     # Actions & Buttons
     "buttons": "actions",
+    "fab menu": "actions",
+    "segmented buttons": "actions",
     "button groups": "actions",
     "common buttons": "actions",
     "split button": "actions",
@@ -91,30 +94,14 @@ CATEGORY_METADATA = {
             ("Recipe: Modular Hilt Navigation", "../navigation-3/references/android/guide/navigation/navigation-3/recipes/modular-hilt.md"),
             ("Edge-to-Edge & System Insets", "../edge-to-edge/SKILL.md"),
             ("Material 3 Adaptive Layouts", "../adaptive/SKILL.md")
-        ],
-        "decision_tree": [
-            ("Primary Screen Header (Scroll Transition)", "`TopAppBar` (`64.dp`) con `pinnedScrollBehavior()`", "`surface` at rest $\\rightarrow$ `surfaceContainer` on scroll"),
-            ("Second-Level / Detail & Settings Collapsing Header", "`MediumFlexibleTopAppBar` / `SparkSecondaryTopAppBar` (`112.dp`–`136.dp` $\\rightarrow$ `64.dp`) con `exitUntilCollapsedScrollBehavior()`", "Default obbligatorio per sottoschermate e Impostazioni; pulsante Back circolare `40.dp` in `surfaceContainerHigh`"),
-            ("Bottom Navigation (Stile Classico)", "`NavigationBar` + `NavigationBarItem`", "3–5 tab, contenitore `surfaceContainerLow`, icone `Outlined` vs `Filled`"),
-            ("Bottom Navigation (Stile d'Impatto)", "`ExpressiveImpactNavigationBar` (Floating Pill Dock)", "Max 4 tab (zero fallback), icona animata solo sul tab attivo, nessun gradiente di sfondo"),
-            ("Contextual Floating Actions Bar", "`HorizontalFloatingToolbar` / `VerticalFloatingToolbar`", "Sostituisce la vecchia `BottomAppBar`"),
-            ("Tablet / Foldable Side Navigation", "`WideNavigationRail` / `ModalWideNavigationRail`", "Sostituisce il vecchio `NavigationRail` fisso")
         ]
     },
     "actions": {
         "title": "Actions & Buttons",
-        "desc": "Questo documento raccoglie firme, parametri, varianti e pattern Jetpack Compose per pulsanti ed elementi di azione (Common Buttons, SplitButtonLayout, ButtonGroup, IconButtons, Terna dei 3 FAB) conformi a Material 3 Expressive.",
+        "desc": "Questo documento raccoglie firme, parametri, varianti e pattern Jetpack Compose per pulsanti ed elementi di azione (Common Buttons, split buttons, button groups, icon buttons and FABs) conformi a Material 3 Expressive.",
         "skills_main": [
             ("Compose Performance & Stability", "../jetpack-compose-performance/SKILL.md"),
             ("Material 3 Adaptive Components", "../adaptive/SKILL.md")
-        ],
-        "decision_tree": [
-            ("1 Azione Primaria Fluttuante (DEFAULT OBBLIGATORIO)", "`MediumFloatingActionButton` (`68.dp`, squircle `20.dp`, icona `30.dp`)", "**SOLO ICONA** (mai testo, mai `CircleShape` 50%)"),
-            ("1 Azione Fluttuante Monumentale (Hero)", "`LargeFloatingActionButton` (`96.dp`, squircle `28.dp`, icona `36.dp`)", "Solo per l'azione cardine assoluta della schermata; **SOLO ICONA**"),
-            ("1 Azione Primaria + 2–5 Sotto-Azioni Fluttuanti", "`FloatingActionButtonMenu` + `ToggleFloatingActionButton`", "Sostituisce stack manuali di mini-FAB"),
-            ("1 Azione Primaria Fissa su Schermata Secondaria", "`ExpressivePrimaryActionButton` (`56.dp` full-width in basso)", "Con maschera gradiente verticale `Transparent` $\\rightarrow$ `surface`"),
-            ("1 Azione Primaria + Menu Contestuale Dropdown", "`SplitButtonLayout` (`LeadingButton` + `TrailingButton`)", "Nome esatto API M3 1.4+ (mai scrivere `SplitButton`)"),
-            ("Scelta Singola/Multipla tra 2–4 Opzioni o Viste", "`ButtonGroup` con `ToggleButton`", "Sostituisce il deprecato `SegmentedButton`")
         ]
     },
     "inputs": {
@@ -124,29 +111,15 @@ CATEGORY_METADATA = {
             ("Edge-to-Edge & IME Keyboard Insets", "../edge-to-edge/SKILL.md"),
             ("Runtime Permissions & Photo Picker", "../android-permissions-security/SKILL.md"),
             ("State Stability & Snapshot Flow", "../jetpack-compose-performance/references/state-and-stability.md")
-        ],
-        "decision_tree": [
-            ("Campo di Testo Standard / Form", "`OutlinedTextField`", "Bordo `outline`, stato sopravvivente a process death (`rememberSaveable` / `SavedStateHandle`)"),
-            ("Selezione Valore Continuo o Discreto", "`Slider` / `RangeSlider`", "Supporta orientamento verticale/orizzontale e taglie M3 Expressive"),
-            ("Toggle Binario Impostazioni / Riga Lista", "`Switch`", "Da inserire come `trailingContent` dentro `GroupedListRow`"),
-            ("Selezione Data / Intervallo Date", "`DatePicker` / `DatePickerDialog`", "Formattazione output sempre via `DateTimeFormatter.ofLocalizedDate(...)`"),
-            ("Selezione Orario", "`TimePicker` / `TimeInput`", "Rispettare formato 12h/24h di sistema")
         ]
     },
     "containment-surfaces": {
         "title": "Containment & Surfaces",
-        "desc": "Questo documento raccoglie firme, parametri, varianti e pattern Jetpack Compose per schede tonali, liste raggruppate (`GroupedListCard`), fogli (`ModalBottomSheet`), dialoghi, menu, ricerca (`AppSearchView`) e `MotionScheme` conformi a Material 3 Expressive.",
+        "desc": "Questo documento raccoglie firme, parametri, varianti e pattern Jetpack Compose per schede tonali, gruppi di contenuti, fogli (`ModalBottomSheet`), dialoghi, menu, ricerca (`AppSearchView`) e `MotionScheme` conformi a Material 3 Expressive.",
         "skills_main": [
             ("Navigation 3 BottomSheet & Dialog Scenes", "../navigation-3/references/android/guide/navigation/navigation-3/recipes/bottomsheet.md"),
             ("Navigation 3 List-Detail Adaptive Scene", "../navigation-3/references/android/guide/navigation/navigation-3/recipes/material-listdetail.md"),
             ("Intent Security & Deep Links", "../android-intent-security/SKILL.md")
-        ],
-        "decision_tree": [
-            ("Blocco Unificato di Voci Correlate / Impostazioni", "`GroupedListCard` + `GroupedListRow`", "Squircle `20.dp`, sfondo `surfaceContainerLow`, divisori `outlineVariant`"),
-            ("KPI Principale con Numero Gigante (Stile d'Impatto)", "`BentoHeroCard` (`48sp` `ExpressiveType.heroGiant`)", "Include pillola percentuale e `LinearWavyProgressIndicator`"),
-            ("Striscia a 3 Metriche Rapide (Stile d'Impatto)", "`QuickMetricsBentoStrip` (`38sp` `ExpressiveType.heroLarge`)", "Usa `errorContainer` / `onErrorContainer` puri per gli alert"),
-            ("Barra di Ricerca Primaria + Vista Full-Screen", "`SparkTopAppBar` (`surfaceContainerHigh`) + `AppSearchView`", "Sempre e solo nella top bar (mai inline nel body), persistente su tutte le schermate top-level se usata anche in un tab secondario; espansione full-screen con `BackHandler` e cronologia"),
-            ("Separatore tra Elementi", "`HorizontalDivider` / `VerticalDivider` (`color = outlineVariant`)", "**VIETATO** usare `Divider` (M2) o onde custom con `Canvas`")
         ]
     },
     "display-feedback": {
@@ -155,345 +128,12 @@ CATEGORY_METADATA = {
         "skills_main": [
             ("Compose Lazy Layouts Performance", "../jetpack-compose-performance/references/lazy-layouts.md"),
             ("State Stability (`@Immutable` / `derivedStateOf`)", "../jetpack-compose-performance/references/state-and-stability.md")
-        ],
-        "decision_tree": [
-            ("Progresso Lineare Determinato / Indeterminato", "`LinearWavyProgressIndicator(progress = { ... })`", "**MAI** scrivere `WavyLinearProgressIndicator`; `progress` è sempre una lambda `() -> Float`"),
-            ("Progresso Circolare Determinato / Indeterminato", "`CircularWavyProgressIndicator(progress = { ... })`", "**MAI** scrivere `WavyCircularProgressIndicator`"),
-            ("Attesa Breve / Caricamento Schermata", "`LoadingIndicator` / `ContainedLoadingIndicator`", "Shape morphing espressivo M3"),
-            ("Galleria / Carosello Orizzontale", "`HorizontalMultiBrowseCarousel` / `HorizontalUncontainedCarousel`", "Richiede `rememberCarouselState { itemCount }`"),
-            ("Collezione Scorrevole di Dati", "`LazyColumn` / `LazyVerticalGrid`", "Fornire sempre `key = { it.id }`, `contentType`, e `consumeWindowInsets(innerPadding)`")
         ]
     }
 }
 
 # Snippet Compose autoritativi 100% conformi a M3 Expressive, Navigation 3 e Spark!
 COMPOSE_M3_EXPRESSIVE_SNIPPETS = {
-    "app bars": """import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-
-// Sottoschermata / Dettaglio / Impostazioni: MediumFlexibleTopAppBar (SparkSecondaryTopAppBar) con transizione colore su scroll e pulsante Back circolare (40.dp)
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveDetailScreenScaffold(
-    title: String,
-    backContentDescription: String,
-    onNavigateBack: () -> Unit,
-    subtitle: String? = null,
-    content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit
-) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(text = title)
-                },
-                subtitle = subtitle?.let { { Text(text = it) } },
-                navigationIcon = {
-                    // OBBLIGATORIO: Pulsante Back racchiuso in contenitore circolare surfaceContainerHigh (40.dp)
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .padding(start = 12.dp, end = 4.dp)
-                            .size(40.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = backContentDescription
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                scrollBehavior = scrollBehavior
-            )
-        },
-        content = content
-    )
-}""",
-
-    "tabs": """import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
-
-// Tabs state-driven (compatibili con Navigation 3; MAI usare rememberNavController di Navigation 2)
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveTabRow(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    PrimaryTabRow(
-        selectedTabIndex = selectedTabIndex,
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        tabs.forEachIndexed { index, label ->
-            val isSelected = selectedTabIndex == index
-            Tab(
-                selected = isSelected,
-                onClick = { onTabSelected(index) },
-                text = {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = if (isSelected) {
-                            MaterialTheme.typography.labelLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.labelLarge
-                        }
-                    )
-                }
-            )
-        }
-    }
-}""",
-
-    "toolbars": """import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveFloatingToolbarExample(
-    expanded: Boolean,
-    onEditClick: () -> Unit,
-    onShareClick: () -> Unit,
-    onPrimaryActionClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    HorizontalFloatingToolbar(
-        expanded = expanded,
-        floatingActionButton = {
-            FloatingToolbarDefaults.VibrantFloatingActionButton(
-                onClick = onPrimaryActionClick
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-            }
-        },
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
-    ) {
-        IconButton(onClick = onEditClick) {
-            Icon(Icons.Rounded.Edit, contentDescription = null)
-        }
-        IconButton(onClick = onShareClick) {
-            Icon(Icons.Rounded.Share, contentDescription = null)
-        }
-    }
-}""",
-
-    "floating bar": """import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun VibrantHorizontalFloatingToolbar(
-    expanded: Boolean,
-    onSearchClick: () -> Unit,
-    onFilterClick: () -> Unit,
-    onAddClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    HorizontalFloatingToolbar(
-        expanded = expanded,
-        floatingActionButton = {
-            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onAddClick) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-            }
-        },
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
-    ) {
-        IconButton(onClick = onSearchClick) {
-            Icon(Icons.Rounded.Search, contentDescription = null)
-        }
-        IconButton(onClick = onFilterClick) {
-            Icon(Icons.Rounded.FilterList, contentDescription = null)
-        }
-    }
-}""",
-
-    "navigation bar": """import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
-
-data class ClassicTopLevelDestination(
-    val route: NavKey,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
-)
-
-// ARCHETIPO 1 — Stile Classico (3–5 destinazioni, surfaceContainerLow, Outlined vs Filled).
-// Per l'ARCHETIPO 2 — Stile d'Impatto (Floating Pill Dock, max 4 destinazioni), usa ExpressiveImpactNavigationBar (SKILL.md Sez. 21.5).
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ClassicMultiLevelRootScaffold(
-    destinations: List<ClassicTopLevelDestination>,
-    currentRoute: NavKey,
-    onNavigateToDestination: (ClassicTopLevelDestination) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (Modifier) -> Unit
-) {
-    Scaffold(
-        modifier = modifier,
-        contentWindowInsets = WindowInsets(0.dp),
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                windowInsets = NavigationBarDefaults.windowInsets
-            ) {
-                destinations.forEach { destination ->
-                    val isSelected = currentRoute == destination.route
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick = { onNavigateToDestination(destination) },
-                        icon = {
-                            Icon(
-                                imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                                contentDescription = null
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = destination.label,
-                                style = if (isSelected) {
-                                    MaterialTheme.typography.labelMediumEmphasized
-                                } else {
-                                    MaterialTheme.typography.labelMedium
-                                }
-                            )
-                        }
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        // REGOLA ZERO BLACK BOXES: passa SOLO il bottom padding allo screen/NavDisplay figlio!
-        content(Modifier.padding(bottom = innerPadding.calculateBottomPadding()))
-    }
-}""",
-
-    "navigation rail": """import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.WideNavigationRail
-import androidx.compose.material3.WideNavigationRailItem
-import androidx.compose.material3.WideNavigationRailValue
-import androidx.compose.material3.rememberWideNavigationRailState
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveWideNavigationRail(
-    destinations: List<ClassicTopLevelDestination>,
-    currentRoute: Any,
-    onNavigate: (ClassicTopLevelDestination) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val railState = rememberWideNavigationRailState()
-    val isExpanded = railState.targetValue == WideNavigationRailValue.Expanded
-
-    WideNavigationRail(
-        state = railState,
-        modifier = modifier
-    ) {
-        destinations.forEach { destination ->
-            val isSelected = currentRoute == destination.route
-            WideNavigationRailItem(
-                railExpanded = isExpanded,
-                selected = isSelected,
-                onClick = { onNavigate(destination) },
-                icon = {
-                    Icon(
-                        imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                        contentDescription = null
-                    )
-                },
-                label = {
-                    Text(
-                        text = destination.label,
-                        style = if (isSelected) {
-                            MaterialTheme.typography.labelLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.labelLarge
-                        }
-                    )
-                }
-            )
-        }
-    }
-}""",
-
     "common buttons": """import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -548,109 +188,6 @@ fun ExpressivePrimaryButton(
     }
 }""",
 
-    "button groups": """import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
-// Connected Button Group in M3 Expressive (sostituisce il deprecato SegmentedButton)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveConnectedButtonGroup(
-    options: List<String>,
-    selectedIndex: Int,
-    onOptionSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        options.forEachIndexed { index, label ->
-            val isChecked = selectedIndex == index
-            ToggleButton(
-                checked = isChecked,
-                onCheckedChange = { onOptionSelected(index) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = label,
-                    style = if (isChecked) {
-                        MaterialTheme.typography.labelLargeEmphasized
-                    } else {
-                        MaterialTheme.typography.labelLarge
-                    }
-                )
-            }
-        }
-    }
-}""",
-
-    "split button": """import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
-// SplitButtonLayout ufficiale M3 Expressive (MAI usare il nome inesistente SplitButton)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveSplitButton(
-    primaryLabel: String,
-    menuExpanded: Boolean,
-    onPrimaryClick: () -> Unit,
-    onMenuToggle: (Boolean) -> Unit,
-    trailingContentDescription: String,
-    modifier: Modifier = Modifier
-) {
-    SplitButtonLayout(
-        modifier = modifier,
-        leadingButton = {
-            SplitButtonDefaults.LeadingButton(onClick = onPrimaryClick) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(SplitButtonDefaults.LeadingIconSize)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = primaryLabel,
-                    style = MaterialTheme.typography.labelLargeEmphasized
-                )
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TrailingButton(
-                checked = menuExpanded,
-                onCheckedChange = onMenuToggle
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = trailingContentDescription,
-                    modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize)
-                )
-            }
-        }
-    )
-}""",
-
     "icon buttons": """import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -691,203 +228,10 @@ fun CircularBackIconButton(
     }
 }""",
 
-    "floating action buttons (fabs)": """import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFloatingActionButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
-
-// ⚠️ REGOLA TASSATIVA DEI 3 FAB (MEDIUM DEFAULT & DIVIETO ASSOLUTO DI TESTO):
-// 1. Standard FAB (56x56 dp): RoundedCornerShape(16.dp), icona 24.dp
-// 2. Medium FAB (68x68 dp) [DEFAULT OBBLIGATORIO]: RoundedCornerShape(20.dp), icona 30.dp
-// 3. Large FAB (96x96 dp) [Solo azioni cardine]: RoundedCornerShape(28.dp), icona 36.dp
-// MAI inserire testo dentro un FAB. MAI usare CircleShape al 50%.
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun SparkDefaultMediumFab(
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Rounded.Add
-) {
-    MediumFloatingActionButton(
-        onClick = onClick,
-        modifier = modifier.size(68.dp),
-        shape = RoundedCornerShape(20.dp),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp
-        )
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(30.dp)
-        )
-    }
-}""",
-
-    "extended floating action buttons (extended fabs)": """// 🚫 DIVIETO ASSOLUTO IN SPARK!:
-// È severamente vietato utilizzare ExtendedFloatingActionButton con etichetta di testo.
-// Ogni FAB deve contenere ESCLUSIVAMENTE l'icona centrata (usa MediumFloatingActionButton 68dp con RoundedCornerShape(20.dp)).
-// Se una schermata secondaria/dettaglio richiede un pulsante con testo e icona in basso,
-// usa ExpressivePrimaryActionButton (SKILL.md Sez. 21.6) con maschera gradiente verticale.""",
-
-    "progress indicator": """import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-// ⚠️ REGOLA ANTI-ALLUCINAZIONE:
-// 1. Usa SEMPRE LinearWavyProgressIndicator e CircularWavyProgressIndicator (MAI scrivere WavyLinearProgressIndicator!).
-// 2. Il parametro progress DEVE SEMPRE essere una lambda: progress = { floatValue }.
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveWavyProgressExamples(
-    progressValue: Float,
-    modifier: Modifier = Modifier
-) {
-    // Determinato lineare (con lambda)
-    LinearWavyProgressIndicator(
-        progress = { progressValue.coerceIn(0f, 1f) },
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    )
-
-    // Indeterminato circolare (senza parametro progress)
-    CircularWavyProgressIndicator(
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    )
-}""",
-
-    "loading indicator": """import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveMorphingLoadingIndicator(
-    contained: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    if (contained) {
-        ContainedLoadingIndicator(
-            modifier = modifier,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            indicatorColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    } else {
-        LoadingIndicator(
-            modifier = modifier,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}""",
-
     "search": """// Per l'implementazione completa della Default Spark! Top App Bar (72.dp esterni, pillola interna 56.dp in surfaceContainerHigh + SparkTopBarActionGroup)
 // e della vista full-screen obbligatoria al tap (SparkTopAppBar + AppSearchView con BackHandler, Clear e History),
 // consulta il blueprint completo in SKILL.md -> Sezione 21.8 (SparkTopAppBar & AppSearchView).""",
 
-    "lists": """// Per liste di voci correlate (impostazioni, transazioni, dispositivi), usa SEMPRE il pattern
-// GroupedListCard + GroupedListRow (SKILL.md -> Sezione 21.7):
-// - Card unificata RoundedCornerShape(20.dp) con sfondo surfaceContainerLow
-// - Divisori interni HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-// - Icone a sinistra in squircle 40.dp (RoundedCornerShape(12.dp))
-// - Per LazyColumn, fornisci sempre key = { it.id }, contentType e Modifier.consumeWindowInsets(innerPadding).""",
-
-    "side sheets": """import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-
-@Composable
-fun ExpressiveSideSheet(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        Surface(
-            modifier = modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .width(360.dp),
-            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                content = content
-            )
-        }
-    }
-}""",
-
-    "motion scheme": """import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-
-// In Material 3 Expressive:
-// - Transizioni Spaziali (movimento, dimensione, forma): usa defaultSpatialSpec() o fastSpatialSpec() (molle fisiche con leggero overshoot)
-// - Transizioni di Effetto (colore, alpha): usa defaultEffectsSpec() o fastEffectsSpec() (zero rimbalzo)
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ExpressiveMotionExample(isSelected: Boolean) {
-    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isSelected) 20.dp else 12.dp,
-        animationSpec = spatialSpec,
-        label = "cornerMorph"
-    )
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = effectsSpec,
-        label = "tonalShift"
-    )
-}"""
 }
 
 
@@ -968,7 +312,7 @@ class Downloader:
 
         cmd = [
             "curl",
-            "-sL",
+            "-fsSL",
             "--max-time", "15",
             "-A", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko)",
             target_url
@@ -1391,29 +735,29 @@ def format_category_header(cat_name: str, cat_meta: dict) -> str:
     lines = [
         f"# Material 3 Expressive - {cat_meta['title']}\n",
         f"{cat_meta['desc']}\n",
-        "> **Riferimenti Locali:** Per la scheda dettagliata di ogni singolo componente, consulta i file dedicati in `references/components/`. Per i blueprint completi di progetto (`BentoHeroCard`, `QuickMetricsBentoStrip`, `ExpressiveImpactNavigationBar`, `ExpressivePrimaryActionButton`, `GroupedListCard`, `AppSearchView`), consulta [`../SKILL.md`](../SKILL.md) (Sezione 21).\n"
+        "Select components using the [component decision catalog](component-selection.md). See the [Spark! guidelines](../SKILL.md) for implementation and verification.\n"
     ]
-
-    # Decision Tree della categoria
-    decision_tree = cat_meta.get("decision_tree", [])
-    if decision_tree:
-        lines.append("## Decision Tree Rapido (Quando usare cosa)\n")
-        lines.append("| Caso d'Uso / Intento UI | Componente Ufficiale M3 Expressive / Spark! | Note Critiche & Vincoli |")
-        lines.append("| :--- | :--- | :--- |")
-        for use_case, comp_api, notes in decision_tree:
-            lines.append(f"| **{use_case}** | {comp_api} | {notes} |")
-        lines.append("")
 
     # Link diretti a official Google skills
     skills_links = cat_meta.get("skills_main", [])
     if skills_links:
         lines.append("## Integrazione con `.agents/skills/` (Progressive Disclosure)\n")
         for label, rel_path in skills_links:
-            lines.append(f"* **{label}:** [`{rel_path}`]({rel_path})")
+            lines.append(f"* **{label}:** [`{rel_path}`](../{rel_path})")
         lines.append("")
 
     lines.append("---\n")
     return '\n'.join(lines)
+
+
+def preserve_reviewed_page(destination: Path, source: Path) -> bool:
+    """Keep local reviews in place and include them in fresh catalog exports."""
+    for path in (destination, source):
+        if path.is_file() and "<!-- Reviewed component guidance -->" in path.read_text(encoding="utf-8"):
+            if path != destination:
+                shutil.copyfile(path, destination)
+            return True
+    return False
 
 
 def process_references(
@@ -1434,6 +778,12 @@ def process_references(
 
     components_dir = references_dir / "components"
     components_dir.mkdir(parents=True, exist_ok=True)
+
+    # Reviewed pages are the source for design choices and version-specific code.
+    reference_source = Path(__file__).resolve().parent.parent / "references"
+    catalog = reference_source / "component-selection.md"
+    if catalog.is_file() and references_dir.resolve() != reference_source:
+        shutil.copyfile(catalog, references_dir / catalog.name)
 
     categories: dict[str, list[dict]] = {k: [] for k in CATEGORY_METADATA.keys()}
     for c in components:
@@ -1464,6 +814,12 @@ def process_references(
             individual_file = components_dir / f"{slug}.md"
             print(f"\n  -> [{cat_index}/{len(cat_components)}] Componente: {comp_name}", flush=True)
 
+            reviewed_source = reference_source / "components" / individual_file.name
+            if preserve_reviewed_page(individual_file, reviewed_source):
+                category_sections.append(f"## {cat_index}. [{comp_name}](components/{slug}.md)\n")
+                cat_index += 1
+                continue
+
             downloaded_docs = []
             for link_info in comp.get("links", []):
                 url = link_info["url"]
@@ -1481,7 +837,7 @@ def process_references(
 
             # Fallback offline: se non è stato scaricato nulla da rete/cache, preserva i dati dalla scheda esistente
             if not downloaded_docs:
-                fallback_doc = extract_existing_component_fallback(individual_file)
+                fallback_doc = extract_existing_component_fallback(individual_file if individual_file.exists() else reviewed_source)
                 if fallback_doc:
                     downloaded_docs.append(fallback_doc)
 
@@ -1501,17 +857,6 @@ def process_references(
 
             cat_index += 1
 
-        # Sezione aggiuntiva per Containment & Surfaces con rimando esplicito ai componenti custom Spark!
-        if cat_name == "containment-surfaces":
-            spark_custom_section = (
-                f"## {cat_index}. Spark Custom Components (`GroupedListCard` & `SparkTopAppBar`)\n\n"
-                "Per l'implementazione completa e pronta all'uso dei contenitori a blocchi unificati "
-                "(`GroupedListCard` + `GroupedListRow`) e della top bar di default (`SparkTopAppBar` + `SparkTopBarActionGroup`) con "
-                "espansione full-screen obbligatoria (`AppSearchView`), consulta direttamente "
-                "le sezioni **21.7** e **21.8** in [`../SKILL.md`](../SKILL.md).\n\n---\n"
-            )
-            category_sections.append(spark_custom_section)
-
         # File consolidato della categoria
         category_file = references_dir / f"{cat_name}.md"
         cat_doc_parts = [
@@ -1528,7 +873,7 @@ def process_references(
     readme_lines = [
         "# Material 3 Expressive - Documentazione Locale Offline (References)\n",
         "Questo archivio contiene le linee guida ufficiali, Decision Trees, firme Composable, token e snippet di codice pronti all'uso per Jetpack Compose conformi a **Material 3 Expressive**, **Jetpack Navigation 3** e agli standard **Spark!**.\n",
-        "Tutti i dati sono generati ed aggiornati automaticamente tramite lo script `scripts/download_references.py` a partire da `scripts/ui-components.md`.\n",
+        "Choose the component and its placement using the [component decision catalog](component-selection.md). The downloader refreshes source extracts and preserves reviewed component guidance.\n",
         "## Categorie Principali\n",
         "| Categoria | Descrizione | File di Riferimento | Componenti Inclusi |",
         "| :--- | :--- | :--- | :--- |"

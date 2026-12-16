@@ -52,9 +52,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.MediumFloatingActionButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -1024,18 +1026,43 @@ fun AppSearchView(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 if (query.isBlank() && recentSearches.isNotEmpty()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        GroupedListCard {
-                            recentSearches.forEachIndexed { index, item ->
-                                GroupedListRow(
-                                    title = item,
-                                    leadingIcon = Icons.Rounded.History,
-                                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    showDivider = index < recentSearches.lastIndex,
-                                    onClick = { onRecentSearchClick(item) }
-                                )
-                            }
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                    ) {
+                        recentSearches.forEachIndexed { index, item ->
+                            SegmentedListItem(
+                                onClick = { onRecentSearchClick(item) },
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = recentSearches.size
+                                ),
+                                colors = ListItemDefaults.segmentedColors(),
+                                leadingContent = {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.History,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                content = {
+                                    Text(
+                                        text = item,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
                         }
                     }
                 } else {

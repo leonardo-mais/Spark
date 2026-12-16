@@ -23,6 +23,12 @@ The interview produces a **decision log**. The `plan` skill turns that log into 
 8. **Stop when every area in `references/discovery-questions.md` is `DECIDED` or explicitly deferred**, and the user confirms the log. Then hand over to the `plan` skill.
 9. **Language.** Talk with the user in the user's language. Write the decision log and the specifications in English, which is the project convention, unless the user asks otherwise.
 
+## Product designer
+
+Use the decision log to describe the product in the user's terms. For each affected screen, capture who opens it, what prompted the visit, the one outcome they need most often, and the evidence that tells them they succeeded. Identify competing actions, frequency, time pressure and the cost of a mistaken tap when they influence the design. Reuse answers and existing specifications. Ask one focused question only where the answer could change a decision.
+
+For an existing app, record the approved destinations, screen structure and steps in the flow as constraints. Record which decisions remain open to the component designer, including action placement. Hand the brief to the component designer in the plan. A visual archetype sets the app's visual character and navigation conventions. Individual screens can express it differently according to the task.
+
 ## Order of topics
 
 Follow `references/discovery-questions.md` in this order:

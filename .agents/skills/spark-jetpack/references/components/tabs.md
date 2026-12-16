@@ -1,47 +1,5 @@
-# Material 3 Expressive - Tabs
+# Tabs
 
-**Category:** `navigation`  
-**Sezione Principale:** [Navigation & App Bars](../navigation.md)
+<!-- Reviewed component guidance -->
 
----
-
-## 2. Tabs
-
-Tabs allow you to organize groups of related content. There are two types of
-tabs:
-
-### Esempio Jetpack Compose
-```kotlin
-@Composable fun NavigationTabExample(modifier: Modifier = Modifier) {
-    val navController = rememberNavController()
-    val startDestination = Destination.SONGS
-    var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
-
-    Scaffold(modifier = modifier) { contentPadding ->
-        PrimaryTabRow(selectedTabIndex = selectedDestination, modifier = Modifier.padding(contentPadding)) {
-            Destination.entries.forEachIndexed { index, destination ->
-                Tab(
-                    selected = selectedDestination == index,
-                    onClick = {
-                        navController.navigate(route = destination.route)
-                        selectedDestination = index
-                    },
-                    text = {
-                        Text(
-                            text = destination.label,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                )
-            }
-        }
-        AppNavHost(navController, startDestination)
-    }
-}
-```
-
-### Official references
-* **Link:** [https://developer.android.com/develop/ui/compose/components/tabs](https://developer.android.com/develop/ui/compose/components/tabs)
-
----
+Use tabs for related sections inside one destination, with a corresponding visible selection and accessible label. Keep the existing Navigation 3 entry points, paging and restored selection when tabs are already part of a flow. Check localized labels at large font scale and use scrollable tabs if the set exceeds the width. [Material tabs](https://m3.material.io/components/tabs/overview) · [Compose tabs](https://developer.android.com/develop/ui/compose/components/tabs)

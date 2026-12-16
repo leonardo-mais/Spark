@@ -13,7 +13,7 @@ This document defines the design constraints, token semantics, and implementatio
 
 * **Typographic and Formal Boldness:** Distinct contrasts between rounded geometries, organic shapes (`MaterialShapes`), controlled asymmetries, and a 30-style typographic scale (15 Baseline + 15 Emphasized) powered by Google Sans Flex.
 * **Tonal Surfaces Over Shadows:** Depth is expressed exclusively through the 5 tonal levels of `Surface Container` (`Lowest`, `Low`, `Standard`, `High`, `Highest`), eliminating the use of drop shadows (`Modifier.shadow`, `shadowElevation`) or legacy elevation-based `tonalElevation` for content hierarchy.
-* **Motion Physics (Motion Scheme):** Spatial animations employ physical springs (`Spring`) with natural subtle overshoot provided by `MaterialTheme.motionScheme`, while color and opacity transitions use non-bouncing curves (`EffectsSpec`). Motion animation **MUST** be applied for every transition.
+* **Motion Physics (Motion Scheme):** Spatial animations employ physical springs (`Spring`) with natural subtle overshoot provided by `MaterialTheme.motionScheme`, while color and opacity transitions use non-bouncing curves (`EffectsSpec`). Use built-in component motion and verify that the final state remains legible with animation disabled.
 * **Semantic Adaptability:** No color, shape, or dimension must be hardcoded; every visual element must draw strictly from `MaterialTheme` tokens.
 
 Official resources:
@@ -26,93 +26,35 @@ Official resources:
 
 ---
 
-## 2. Jetpack Compose Prerequisites & Dependencies
+## 2. Jetpack Compose version and theme
 
-Expressive components reside in the `androidx.compose.material3` package and require modern versions of Material 3:
-* **Minimum Gradle Dependency:** `androidx.compose.material3:material3:1.4.0-alpha14` (or `1.4.0+` / updated BOM).
-* **Mandatory Opt-In:** All Expressive components and themes require the annotation:
-  ```kotlin
-  @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
-  ```
-  Apply this annotation at the Composable function level or at the file level (`@file:OptIn(...)`).
-* **Theme Setup:** Initialize the UI hierarchy with `MaterialExpressiveTheme` (which sets `MotionScheme.expressive()` by default):
-  ```kotlin
-  @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-  @Composable
-  fun SparkAppTheme(
-      colorScheme: ColorScheme,
-      content: @Composable () -> Unit
-  ) {
-      MaterialExpressiveTheme(
-          colorScheme = colorScheme,
-          motionScheme = MotionScheme.expressive(),
-          typography = SparkExpressiveTypography,
-          shapes = SparkShapes,
-          content = content
-      )
-  }
-  ```
+Read the version catalog, explicit Gradle constraints and resolved `androidx.compose.material3:material3` dependency. Confirm the overload in the matching artifact before adding an import. The official catalog describes design variants across platforms. Compose, Android Views, Wear and Material Web can expose different implementations.
+
+The AndroidX stable 1.5.0 release includes expressive standard and segmented list items (`SegmentedListItem`) and `SplitButton`. Older projects can resolve experimental APIs such as `SplitButtonLayout`, or lack expressive list overloads. For existing apps, either use a supported counterpart and document the limitation or migrate the dependency and compile the whole app. Limit opt-ins to the APIs that require them. [Release notes](https://developer.android.com/jetpack/androidx/releases/compose-material3) · [Compose API](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary)
+
+Use the product's color scheme, typography and shape tokens with `MaterialExpressiveTheme` and `MotionScheme.expressive()` when those APIs resolve. Keep dynamic color, dark mode and locale support. Check the theme's defaults before layering custom feedback onto a built-in component.
 
 ---
 
-## 3. Component Selection Matrix & Reference Protocol (Zero Hallucinations)
+## 3. Component selection
 
-> **CRITICAL AGENT RULE:** Before writing any Composable, verify the exact API name in `androidx.compose.material3` using the table below. For advanced implementation details, signatures, and parameters, you **MUST** read the local documents in [`./references/`](./references/README.md) using dedicated file-reading tools:
+Start with the approved user task, action scope, frequency and cost of a mistake. Keep existing destinations and flows. Consult the [component decision catalog](references/component-selection.md), then the [component reference index](references/README.md) for the chosen family. Record which official component or Spark wrapper implements the behavior, where its actions live, and why that arrangement fits. Offer another design only for decisions that materially affect the task.
 
-* [**Navigation & Toolbars** (`./references/navigation.md`)](./references/navigation.md) — TopAppBars, FloatingToolbars, NavigationBar, WideNavigationRail, Drawer, Tabs (individual specs in `./references/components/app-bars.md`, `navigation-bar.md`, `toolbars.md`, `floating-bar.md`, `tabs.md`)
-* [**Actions & Buttons** (`./references/actions.md`)](./references/actions.md) — Common Buttons, SplitButtonLayout, ButtonGroup, IconButtons, Medium/Large FABs, FAB Menu (individual specs in `./references/components/floating-action-buttons-fabs.md`, `split-button.md`, `button-groups.md`, `icon-buttons.md`)
-* [**Inputs & Selection** (`./references/inputs.md`)](./references/inputs.md) — OutlinedTextField, Sliders, Switch, Checkbox, Radio, Date & Time Pickers (individual specs in `./references/components/text-fields.md`, `sliders.md`, `switch.md`, `date-picker.md`, `time-picker.md`)
-* [**Containment & Surfaces** (`./references/containment-surfaces.md`)](./references/containment-surfaces.md) — Cards, GroupedListCard, Bottom/Side Sheets, Dialogs, Menus, SearchBar / AppSearchView, Tooltips (individual specs in `./references/components/cards.md`, `search.md`, `bottom-sheets.md`, `dialogs.md`)
-* [**Display & Feedback** (`./references/display-feedback.md`)](./references/display-feedback.md) — Lists, Grids, Carousel, Chips, Wavy Progress Indicators, LoadingIndicator, Badges, Snackbar (individual specs in `./references/components/progress-indicator.md`, `loading-indicator.md`, `carousel.md`, `chips.md`, `lists.md`)
-
-### 3.1 Quick Mapping: Use Case $\rightarrow$ Official M3 Expressive Composable
-
-| Use Case / UI Intent | Official Composable (`androidx.compose.material3`) | Signature / Critical Usage Notes |
-| :--- | :--- | :--- |
-| **Linear Determinate / Indeterminate Progress** | `LinearWavyProgressIndicator` | Use lambda `progress = { floatValue }` for determinate, omit `progress` for indeterminate. **NEVER** write `WavyLinearProgressIndicator`. |
-| **Circular Wavy Progress** | `CircularWavyProgressIndicator` | Use lambda `progress = { floatValue }` or indeterminate overload. **NEVER** write `WavyCircularProgressIndicator`. |
-| **Short Wait / Loading (Morphing)** | `LoadingIndicator` / `ContainedLoadingIndicator` | Replaces the traditional circular spinner for expressive loading states featuring shape morphing. |
-| **Floating Primary Action (Default)** | `MediumFloatingActionButton` | **Mandatory default** (68dp, squircle `20.dp`, icon `30.dp`). Icon only, never text. |
-| **Monumental Primary Action** | `LargeFloatingActionButton` | Only for crucial hero actions (96dp, squircle `28.dp`, icon `36.dp`). Icon only, never text. |
-| **Expandable FAB with Sub-Actions** | `FloatingActionButtonMenu` + `ToggleFloatingActionButton` | Replaces manual mini-FAB stacks. Contains `FloatingActionButtonMenuItem`. |
-| **Dual Button (Primary Action + Contextual Menu)** | `SplitButtonLayout` | Use `leadingButton = { SplitButtonDefaults.LeadingButton(...) }` and `trailingButton = { SplitButtonDefaults.TrailingButton(...) }`. |
-| **Connected Button Group / Selection** | `ButtonGroup` | Replaces `SegmentedButton`. Uses nested `ToggleButton` or `IconToggleButton` with shape morphing on press. |
-| **Contextual Floating Toolbar** | `HorizontalFloatingToolbar` / `VerticalFloatingToolbar` | Supports `FloatingToolbarDefaults.vibrantFloatingToolbarColors()` or `standardFloatingToolbarColors()`, with optional integrated FAB. |
-| **Tablet / Foldable / Desktop Navigation** | `WideNavigationRail` / `ModalWideNavigationRail` | Replaces the legacy fixed `NavigationRail` when expandable labels are required. |
-| **Image Carousel / Expressive Cards** | `HorizontalMultiBrowseCarousel` / `HorizontalUncontainedCarousel` | Requires `rememberCarouselState { itemCount }`. |
-| **Default Spark! Top App Bar (Top-Level)** | `SparkTopAppBar` + `SparkTopBarActionGroup` + `AppSearchView` | Section 14 & 21.8: `surfaceContainerHigh` search pill (or `ExpressiveType.appBarTitle` fallback when the app has no search), optional outside menu icon only when needed, and connected `48.dp` trailing action buttons. |
-| **Default Second-Level & Settings App Bar** | `SparkSecondaryTopAppBar` (`MediumFlexibleTopAppBar`) | Section 13 & 21.8: Mandatory default (`112.dp`–`136.dp` → `64.dp`) for detail/sub-screens and Settings, with `exitUntilCollapsedScrollBehavior()`, `CircularBackButton`, and optional `SparkTopBarActionGroup`. |
+For example, opening a single record belongs on its row. Acting on several selected records can justify a contextual toolbar. A frequent page-wide create action can justify a FAB. A single default action with closely related variants can justify a split button. Evaluate each when its condition occurs regardless of tab order.
 
 ---
 
-## 4. Anti-Hallucination Rules (Negative Constraints)
+## 4. Implementation checks & Anti-Hallucination Rules
 
-Strictly adhere to the following conversion table:
+Use AndroidX Material 3 primitives first. Reuse an existing wrapper when its semantics and behavior fit. A product-specific interaction should compose the closest supported primitives and provide explicit focus, accessibility actions and state. Preserve localized labels, theme roles, touch targets, predictive back and the Spark navigation shell (`MainTabsRoute`, `SparkTopAppBar`, `SparkSecondaryTopAppBar`). Use Material vector icons for actions and verify the resolved overload and compile before marking a component implemented.
 
-| ❌ NEVER USE (Deprecated / Hallucinated) | ✅ ALWAYS USE (Jetpack Compose M3 Expressive) | Notes |
-| :--- | :--- | :--- |
-| `MaterialTheme.colors.*` | `MaterialTheme.colorScheme.*` | `colors` belongs to Material 2 |
-| `Divider(...)` | `HorizontalDivider(...)` or `VerticalDivider(...)` | `Divider` is deprecated in M3 |
-| `BottomNavigation` / `BottomNavigationItem` | `NavigationBar` or `ExpressiveImpactNavigationBar` | M2 deprecated |
-| `SegmentedButton` / `SingleChoiceSegmentedButtonRow` | `ButtonGroup` or `SplitButtonLayout` | M3 Expressive favors Connected Button Groups |
-| `WavyLinearProgressIndicator` *(Incorrect name!)* | `LinearWavyProgressIndicator(progress = { ... })` | Mind the word order in the real API |
-| `WavyCircularProgressIndicator` *(Incorrect name!)* | `CircularWavyProgressIndicator(progress = { ... })` | Mind the word order in the real API |
-| `LinearProgressIndicator(progress = 0.5f)` | `LinearWavyProgressIndicator(progress = { 0.5f })` | `progress` **MUST** always be a lambda `() -> Float` |
-| `SplitButton(...)` *(Non-existent!)* | `SplitButtonLayout(leadingButton = ..., trailingButton = ...)` | Exact Composable name in M3 1.4+ |
-| `CircleShape` or 50% radius on FAB | `MediumFloatingActionButton` with `RoundedCornerShape(20.dp)` | FAB squircle: NEVER create pills or 50% circles |
-| `ExtendedFloatingActionButton` with text | `MediumFloatingActionButton` or `LargeFloatingActionButton` (icon only) | Absolute ban on text labels inside FABs |
-| `Modifier.shadow(...)`, `shadowElevation`, `tonalElevation` | `containerColor = MaterialTheme.colorScheme.surfaceContainer*` | Use the 5 Surface Container tiers, never elevation/shadows |
-| `MaterialTheme.typography.h1..h6`, `body1`, `subtitle1` | `display*`, `headline*`, `title*`, `body*`, `label*` (and `*Emphasized`) | Use the 30 official M3 Expressive styles |
-| `MaterialTheme.shapes.pill` or `shapes.circle` | `CircleShape` (`androidx.compose.foundation.shape.CircleShape`) | `shapes.pill` does not exist in Compose |
-| `Color(0xFF...)` or `.copy(alpha = ...)` on containers | `MaterialTheme.colorScheme.<role>` | Alpha on containers breaks WCAG contrast |
-| Hardcoded strings (`Text("Save")`) | `Text(stringResource(R.string.save))` | Dual-language EN + IT mandatory (`Rule 7`) |
-| Emojis in UI (e.g., 💊, 🏠, ⚠️, 🎉, 👤, 📦) | Material Vector Icons (`Icons.*`, Material Symbols XML) | **ABSOLUTE BAN ON EMOJIS IN APPS** |
-| Inline search bar/pill inside screen body or `LazyColumn` (e.g. below title or Bento KPI strip) | `SparkTopAppBar` (Search mode) + `AppSearchView` | Search MUST ALWAYS live in `SparkTopAppBar` and stay persistent across all top-level screens whenever any screen uses search |
-| `tween(...)`, `keyframes(...)`, hardcoded `spring(...)`, or un-animated `NavDisplay` | `MaterialTheme.motionScheme.*` springs + `rememberSparkNavTransitions` | All 6 `MotionScheme.expressive()` tokens are `SpringSpec`s; every screen transition MUST use them across `transitionSpec`, `popTransitionSpec`, and `predictivePopTransitionSpec` |
-| `CenterAlignedTopAppBar` or centering the title in `SparkTopAppBar` | `SparkTopAppBar` Title mode with `horizontalAlignment = Alignment.Start` | Title fallback MUST always be left/start-aligned (never centered), especially when no leading menu/icon is present |
-
-> **🚫 ABSOLUTE BAN ON EMOJIS IN APPLICATIONS (Zero Emoji Policy):**
-> Inserting emoji characters or symbols anywhere in the application's user interface is strictly prohibited (whether in Compose layout files, `strings.xml`, titles, descriptions, buttons, cards, chips, notifications, or empty states). Any iconic or visual concept must be represented **EXCLUSIVELY** via official Material vector icons (`androidx.compose.material.icons.*` or vector XML Material Symbols).
+Strictly adhere to the following negative constraints:
+* **No Legacy Material 2 (`androidx.compose.material`):** NEVER use `MaterialTheme.colors`, `Divider(...)`, or `BottomNavigation`—use `MaterialTheme.colorScheme`, `HorizontalDivider`, and M3 `NavigationBar` / `ExpressiveImpactNavigationBar`.
+* **Wavy Indicators:** Use `LinearWavyProgressIndicator(progress = { ... })` / `CircularWavyProgressIndicator(progress = { ... })` (`progress` is a `() -> Float` lambda).
+* **Tonal Surfaces Over Shadows:** Use `containerColor = MaterialTheme.colorScheme.surfaceContainer*` instead of `.shadow(...)` or `shadowElevation` on cards.
+* **Mandatory MotionScheme Physics:** NEVER write `tween(...)`, `keyframes(...)`, `snap(...)`, or hardcoded `spring(...)` literals in `app/src/main/java/`. Use `MaterialTheme.motionScheme.*` everywhere.
+* **Full UI Localization (EN + IT) & Zero Emoji Policy:** Place all user-visible strings in both `res/values/strings.xml` and `res/values-it/strings.xml`. NEVER insert emoji characters anywhere in the app UI or strings—represent visual concepts with Material vector icons only.
+* **Inline Search Prohibition & Title Alignment:** Search lives in `SparkTopAppBar` (never inline inside scrollable bodies), and when Title mode is used without a leading icon, align left (`Alignment.Start`, never `CenterAlignedTopAppBar`).
 
 ---
 
@@ -248,27 +190,11 @@ object ExpressiveType {
 
 ---
 
-## 7. Shape System (`Shapes` & `MaterialShapes`)
+## 7. Shape and state
 
-M3 Expressive relies on the deliberate contrast between rounded geometric shapes and expressive silhouettes (`MaterialShapes`):
+Use component-default shapes for controls, including their pressed, focused and selected shapes when supplied. Use themed corner roles for simple containers. A contrasting silhouette can distinguish one meaningful object, such as a completion mark or the current item. Choose it alongside a text label or icon so that shape and color are supplementary cues.
 
-| Abstract Token | Base Radius | Mapping in Jetpack Compose | Usage Example |
-| :--- | :--- | :--- | :--- |
-| **None** | `0.dp` | `RectangleShape` | Full screen, full-width expanded sheets |
-| **Extra Small** | `4.dp` | `MaterialTheme.shapes.extraSmall` | Compact tooltips, dense context menus |
-| **Small** | `8.dp` | `MaterialTheme.shapes.small` | Compact chips, rectangular badges |
-| **Medium** | `12.dp` | `MaterialTheme.shapes.medium` | Secondary cards, internal icon boxes |
-| **Large (Squircle)** | `16.dp–20.dp` | `MaterialTheme.shapes.large` / `RoundedCornerShape(20.dp)` | Medium FAB (**MANDATORY DEFAULT**), Bento Cards, Grouped Lists |
-| **Extra Large** | `28.dp` | `MaterialTheme.shapes.extraLarge` | Large FAB (crucial actions), Bottom Sheets, Modal Dialogs |
-| **Full / Pill** | `50%` | `CircleShape` | Compact buttons, Search Bar, Floating Pill Dock, Back Button (**NEVER** for FAB) |
-| **Expressive Shapes** | Polygonal / Curved | `MaterialShapes.<Shape>.toShape()` | Profile avatars, hero badges, icon containers in empty states (e.g., `Cookie9Sided`, `Sunny`, `Clover4Leaf`) |
-
-> **⚠️ ABSOLUTE RULE FOR THE 3 FABS (MEDIUM DEFAULT & STRICTLY NO TEXT):**
-> 1. **Three official variants:** `FloatingActionButton` (`56.dp`, `16.dp` radius, `24.dp` icon), `MediumFloatingActionButton` (`68.dp`, `20.dp` radius, `30.dp` icon) [**ABSOLUTE DEFAULT**], `LargeFloatingActionButton` (`96.dp`, `28.dp` radius, `36.dp` icon [for crucial actions only]).
-> 2. **STRICTLY NO TEXT:** It is strictly forbidden to embed text labels inside a FAB (never use `ExtendedFloatingActionButton` with text). Only a centered icon is permitted.
-> 3. **Anti-Pill:** Radius must maintain proportional squircle dimensions. **NEVER** apply `CircleShape` at 50% to FABs.
-> 4. **Elevation exception:** FABs keep the default M3 elevation of the component. The no-shadow rule above applies to cards and containers, not to FABs.
-> 5. **Secondary Navigation Tab Simple-Add Rule:** On any bottom-navigation tab other than the first tab, if the FAB simply adds a single item (rather than acting as an expandable `FloatingActionButtonMenu`), do **not** render a floating FAB—place it as an `Icons.Rounded.Add` (`+`) button inside `SparkTopAppBar`'s trailing `SparkTopBarActionGroup`, strictly in the **rightmost (last)** position. Keep a floating FAB on the first tab, or on secondary tabs when a `FloatingActionButtonMenu` is needed.
+For distinctive silhouettes use a supported `MaterialShapes` polygon and the corresponding shape conversion in the resolved artifact. For a meaningful change between polygons use Compose graphics-shapes morph support and a theme spatial spec. Preserve a stable hit area, clip the artwork rather than the control, and keep measurements readable at large font scale. In a long list, let grouping and row states carry the hierarchy. When using a floating FAB, `MediumFloatingActionButton` (`RoundedCornerShape(20.dp)`) remains a squircle rather than a pill. [Material shape](https://m3.material.io/styles/shape/overview) · [Compose shapes](https://developer.android.com/develop/ui/compose/graphics/draw/shapes)
 
 ---
 
@@ -319,34 +245,15 @@ In the High-Impact Style, the navigation bar adopts the Floating Pill Dock struc
 7. **Section-to-Section Transition (Single `MainTabsRoute` + `AnimatedContent` with M3 Expressive Spring Fade-Through + Scale):**
    * Top-level tabs MUST be hosted inside a single `MainTabsRoute` entry in `NavDisplay` (Section 18 & 19) using `AnimatedContent(targetState = selectedTab, transitionSpec = { navTransitions.tabContentTransform })` (`fadeIn(defaultEffectsSpec) + scaleIn(0.95f, defaultSpatialSpec)` togetherWith `fadeOut(fastEffectsSpec)`, `targetContentZIndex = 1f`, `SizeTransform(clip = false)`). Keeping `SparkTopAppBar` stationary in `MainTabsRoute`'s single `Scaffold` (with contextual `SparkTopBarAction(visible = ...)`) prevents duplicating/scaling the search bar and eliminates `NavDisplay` `isPop` Z-order ghosting. When separate top-level `NavKey`s are used, `rememberSparkNavTransitions` inspects `(scene.previousEntries + scene.entries)` across all 3 `NavDisplay` specs.
 
-### 9.3 Fixed Expressive Bottom Action Button (Single Primary Action on Secondary Screens)
+### 9.3 Actions on secondary screens
 
-When a secondary or detail screen has strictly ONE primary user action (e.g., "Start cooking!", "Start workout", "Confirm Order", "Export Report"):
-1. **Singular Focus (No Multiple FABs):** Do not place mini-FAB stacks or multiple conflicting buttons. Anchor a prominent, full-width Expressive button at the bottom of the screen (`Alignment.BottomCenter`).
-2. **Soft Progressive Gradient Protection Mask:**
-   * Exactly like the floating navigation bar, wrap the button inside a full-width `Box` with `Brush.verticalGradient(0.00f to Transparent, 0.20f to surface(0.08f), 0.40f to surface(0.25f), 0.60f to surface(0.52f), 0.80f to surface(0.82f), 1.00f to surface(0.98f))`.
-   * Extends through system bars via `.navigationBarsPadding()` with comfortable padding (`start = 24.dp, end = 24.dp, top = 28.dp, bottom = 16.dp`).
-3. **Button Specifications:**
-   * Fixed height of `56.dp` and `fillMaxWidth()`.
-   * Rounded squircle shape (`RoundedCornerShape(16.dp)` or `CircleShape`).
-   * Semantic colors: `containerColor = MaterialTheme.colorScheme.primary`, `contentColor = MaterialTheme.colorScheme.onPrimary`, with zero artificial shadow (`defaultElevation = 0.dp`).
-   * Leading action icon (`24.dp`, e.g., `Icons.Rounded.PlayArrow`) paired with bold text in `MaterialTheme.typography.titleMedium`.
-4. **Scroll Inset Allocation:** Screens containing this button must apply bottom content padding to their `LazyColumn` (e.g., `contentPadding = PaddingValues(bottom = 96.dp + innerPadding.calculateBottomPadding())`) so content is never trapped behind the button.
+A persistent bottom action is useful when a long form has a single commit action. Reserve its occupied space in scroll padding and check IME insets. Keep row actions near their record and consider a contextual toolbar for repeated tools during a selection or editing session.
 
 ---
 
-## 10. Dynamic Dashboards & Expressive Layouts
+## 10. Dashboards and expressive hierarchy
 
-Primary dashboards must adhere to the following dynamic conventions:
-1. **Dynamic Expressive Header:**
-   * Contextual greeting (`ContextualGreetingHeader`) in `ExpressiveType.greetingHeadline` or `MaterialTheme.typography.headlineMediumEmphasized`.
-   * User profile avatar or Settings icon positioned inside `SparkTopAppBar`'s trailing connected button group (`SparkTopBarActionGroup`).
-2. **2x2 Bento Grid for Quick Actions ("Your Tools"):**
-   * A 2x2 grid composed of 4 compact cards (`surfaceContainer` or `surfaceContainerHigh`) with squircle corners at `16.dp–20.dp`.
-   * Each card contains an easily recognizable Material vector icon and a readable label in `titleSmallEmphasized` or `labelLargeEmphasized`.
-3. **Structured Section Separation:**
-   * Clean tonal transition based on surface containers (`surfaceContainer` / `surfaceContainerLow`) or an `HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)`.
-   * **ABSOLUTE BAN ON CUSTOM WAVE SEPARATORS (Zero Canvas/Bezier):** Never draw custom wavy dividers with `Canvas` to partition sections; the only approved waves are those intrinsic to the official `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator` components.
+Build the first screen around what the person needs to see or do on opening the app. A dashboard can prioritize an upcoming item, a searchable collection, a timeline, a comparison or a workspace. Use a summary metric when its value changes a decision. A greeting, a hero, a grid and a wavy indicator each need a purpose in the approved flow. Use the Section 21 examples independently. Preserve meaningful hierarchy when there are zero items, one item or a long collection.
 
 ---
 
@@ -359,7 +266,7 @@ Every application **MUST ALWAYS** include a dedicated, accessible Settings Scree
   2. **Notifications & Automations:** Switches controlling status alerts, push notifications, and automation triggers.
   3. **Info & Version:** App version, build number, and Material 3 Expressive compliance note.
   4. **Application Built with Spark! / Realizzata con Spark! (Binding Final Section - ALWAYS Rule):**
-     * Every Settings screen must ALWAYS conclude with a grouped card dedicated to Spark (`GroupedListCard`).
+     * Every Settings screen ends with the localized Spark attribution group. Choose the Section 12 row treatment for these related links.
      * **Section Title:** Strictly localized (`"Realizzata con Spark!"` in Italian, `"Built with Spark!"` in English via `stringResource`).
      * **Mandatory Interactive Entries (launched via `Intent.ACTION_VIEW`):**
        1. **Project GitHub:** Link to `https://github.com/leonardo-mais/Spark` (with code/GitHub icon).
@@ -368,20 +275,11 @@ Every application **MUST ALWAYS** include a dedicated, accessible Settings Scree
 
 ---
 
-## 12. Grouped Lists Pattern (Unified Block Container Cards)
+## 12. Lists
 
-Lists of correlated items (settings, transactions, devices, passes) must adopt the Block Container Card pattern (`GroupedListCard`, Section 21.7):
-1. **Unified Container Card:**
-   * A single `Surface` or `Card` for each thematic group: `shape = RoundedCornerShape(20.dp)`, background `MaterialTheme.colorScheme.surfaceContainerLow` or `surfaceContainer`.
-   * Section title placed outside at the top-left in `MaterialTheme.typography.titleSmallEmphasized` (`primary` or `onSurfaceVariant` color).
-2. **Internal Separators:**
-   * Insert an `HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)` between consecutive items within the card. No external row margins.
-3. **Variant with Icons:**
-   * Icon on the left housed in a squircle box (`RoundedCornerShape(12.dp)` or `CircleShape`, `40.dp`) with semantic tonal fill (`primaryContainer`, `secondaryContainer`, `surfaceContainerHighest`).
-   * Text hierarchy: Main title in `titleMedium` / `bodyLargeEmphasized` + subtitle in `bodySmall` (`onSurfaceVariant`).
-   * Trailing element: numeric value, `Switch`, `Checkbox`, or chevron icon.
-4. **Text-Only Variant:**
-   * Streamlined rows with `16.dp` horizontal padding and `14.dp` vertical padding, clear typography, and surface-wide click ripple.
+For standard rows start with the expressive `ListItem` overload appropriate to the action. For a bounded group start with native `SegmentedListItem` when the resolved Material version supports it. A flat searchable index can remain standard even if another screen benefits from segmentation. Use stable keys, distinct accessible actions and the actual group-relative position for each visible row. [List selection and migration](references/components/lists.md)
+
+Section 21.7 illustrates the existing Spark grouped container for a constrained dependency or a custom composite. Reassess it when native segments fit. Domain rows with multiple independent actions can retain their domain-specific layout and reuse native controls for each action.
 
 ---
 
@@ -1956,18 +1854,43 @@ fun AppSearchView(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 if (query.isBlank() && recentSearches.isNotEmpty()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        GroupedListCard {
-                            recentSearches.forEachIndexed { index, item ->
-                                GroupedListRow(
-                                    title = item,
-                                    leadingIcon = Icons.Rounded.History,
-                                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    showDivider = index < recentSearches.lastIndex,
-                                    onClick = { onRecentSearchClick(item) }
-                                )
-                            }
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                    ) {
+                        recentSearches.forEachIndexed { index, item ->
+                            SegmentedListItem(
+                                onClick = { onRecentSearchClick(item) },
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = recentSearches.size
+                                ),
+                                colors = ListItemDefaults.segmentedColors(),
+                                leadingContent = {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.History,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                content = {
+                                    Text(
+                                        text = item,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
                         }
                     }
                 } else {

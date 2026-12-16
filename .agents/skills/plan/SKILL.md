@@ -27,6 +27,14 @@ Planning starts only when the decision log from the `grill-me` skill is confirme
 5. **List risks and open questions.** Include anything that could block a milestone.
 6. **Present the plan and ask for approval.** Use one clear question, for example "Approve this plan, or what should change?" Do not start coding before an explicit approval. If the user asks for changes, apply them, present the revised plan, and ask again.
 
+## Component designer
+
+Use the product designer's brief in the confirmed decision log. Preserve the approved destinations, screen structure and flow steps. Choose the prominence, placement and grouping of existing actions according to their scope, frequency, reach and cost of error.
+
+For each affected screen record the primary task, the selected M3 component and placement, and an observable check in the screen design table in the specifications. When two designs are plausible, compare their effect on the task and briefly record why the chosen one wins. Use the same pattern across screens that serve the same purpose. Let differences in tasks justify variety.
+
+Consult the Material guidance and the Compose API available to the project before selecting a variant. For example, an action affecting one row belongs near that row. A frequent default action with closely related variants may warrant a split button. Several tools repeatedly applied to the same selection may warrant a contextual toolbar. A single labeled action can be clearer when the icon is unfamiliar. Choose list grouping based on what readers need to scan together. Assign shape and motion to a specific cue such as selection, group boundaries or confirmation. Verify that users can still recognize the state with animation disabled.
+
 ## Milestone order for this template
 
 1. Domain and data (pure Kotlin models, repositories, Room DAOs), when the app needs them.
@@ -50,7 +58,7 @@ Every milestone lists the checks it must pass:
 - Every requirement in `specifications.md` maps to at least one milestone and one acceptance criterion.
 - Every milestone has at least one verification step.
 - Nothing outside the MVP is included unless it is marked "later".
-- The UI follows the chosen archetype (Classic or Impact).
+- Each affected screen has a task brief, an action placement rationale and a verification step. Its visual treatment fits the chosen archetype.
 - The navigation bar has at most 4 items in the Impact style, with no fallback.
 - Each screen plans its loading, empty, content and error states.
 - Permissions are requested only in response to a user action, with a fallback when refused.

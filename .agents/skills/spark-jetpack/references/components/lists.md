@@ -1,100 +1,22 @@
-# Material 3 Expressive - Lists
+# Lists
 
-**Category:** `display-feedback`  
-**Sezione Principale:** [Display & Feedback](../display-feedback.md)
+<!-- Reviewed component guidance -->
 
----
+Choose a standard `ListItem` for repeated records that users scan or search. For a bounded collection such as related settings, native `SegmentedListItem` provides distinct first, middle, last and single-item shapes. Use the index and count within the visible group. Recompute both after filtering, expansion or sorting.
 
-## 4. Lists
+Choose a passive row for information, a clickable row for one action, a selected row for a mutually exclusive choice, or a checked row for a binary choice. When a checkbox mirrors the row interaction, give the row the callback and let its checkbox reflect state. A separate trailing command needs its own label, focus target and adequate touch area.
 
-> [!IMPORTANT]
-> **M3 Expressive Update:** Dec 2025 - Added expressive list (Recommended for new designs). New visual styles: Standard or segmented, Highlighted selection states, Flexible slots (https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29)
+Example inside a `LazyListScope` on Compose Material 3 1.5.0, with `entries` scoped to one group and `ListItemDefaults.SegmentedGap` between its rows:
 
-> **Linee Guida di Design:** **Remember**: When needed, use [LazyVerticalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable) and [LazyHorizontalGrid](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable)
-
-`Unit`
-              
-                `@ComposableLazyVerticalGrid(    columns: GridCells,    modifier: Modifier,    state: LazyGridState,    contentPadding: PaddingValues,    reverseLayout: Boolean,    verticalArrangement: Arrangement.Vertical,    horizontalArrangement: Arrangement.Horizontal,    flingBehavior: FlingBehavior,    userScrollEnabled: Boolean,    overscrollEffect: OverscrollEffect?,    cacheWindow: LazyLayoutCacheWindow,    content: LazyGridScope.() -> Unit)`
-
-### Main composable signatures
 ```kotlin
-@Composable
-fun LazyVerticalGrid(
-     columns: GridCells,
-    modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    reverseLayout: Boolean = false,
-    verticalArrangement: Arrangement.Vertical = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
-    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
-    userScrollEnabled: Boolean = true,
-    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
-    cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
-    content: LazyGridScope.() -> Unit): Unit
-
-@Composable
-fun LazyHorizontalGrid(
-     rows: GridCells,
-    modifier: Modifier = Modifier,
-    state: LazyGridState = rememberLazyGridState(),
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    reverseLayout: Boolean = false,
-    horizontalArrangement: Arrangement.Horizontal = if (!reverseLayout) Arrangement.Start else Arrangement.End,
-    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
-    flingBehavior: FlingBehavior = ScrollableDefaults.flingBehavior(),
-    userScrollEnabled: Boolean = true,
-    overscrollEffect: OverscrollEffect? = rememberOverscrollEffect(),
-    cacheWindow: LazyLayoutCacheWindow = LazyGridDefaults.cacheWindow(state),
-    content: LazyGridScope.() -> Unit): Unit
-
-```
-
-### Esempio Jetpack Compose
-```kotlin
-@Composable
-private fun OrderButtons(
-    resetOrder: () -> Unit,
-    orderAlphabetically: () -> Unit,
-    orderByLength: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        var selectedIndex by remember { mutableIntStateOf(0) }
-        val options = listOf("Reset", "Alphabetical", "Length")
-
-        SingleChoiceSegmentedButtonRow {
-            options.forEachIndexed { index, label ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = options.size
-                    ),
-                    onClick = {
-                        Log.d("AnimatedOrderedList", "selectedIndex: $selectedIndex")
-                        selectedIndex = index
-                        when (options[selectedIndex]) {
-                            "Reset" -> resetOrder()
-                            "Alphabetical" -> orderAlphabetically()
-                            "Length" -> orderByLength()
-                        }
-                    },
-                    selected = index == selectedIndex
-                ) {
-                    Text(label)
-                }
-            }
-        }
-    }
+itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+    SegmentedListItem(
+        onClick = { onOpen(entry.id) },
+        shapes = ListItemDefaults.segmentedShapes(index, entries.size),
+        supportingContent = { Text(entry.summary) },
+        content = { Text(entry.label) },
+    )
 }
 ```
 
-### Official references
-* **Remember:** [https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyVerticalGrid.composable)
-* **Remember:** [https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable](https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/grid/LazyHorizontalGrid.composable)
-* **Updates:** [https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#ListItem%28kotlin.Function0,androidx.compose.ui.Modifier,kotlin.Function0,kotlin.Function0,kotlin.Function0,kotlin.Function0,androidx.compose.material3.ListItemColors,androidx.compose.ui.unit.Dp,androidx.compose.ui.unit.Dp%29)
-* **Link:** [https://developer.android.com/develop/ui/compose/lists](https://developer.android.com/develop/ui/compose/lists)
-
----
+For a project pinned to 1.4.0-alpha10, use a supported baseline ListItem or the existing grouped wrapper when necessary. A custom clinical, media or composite row can have independent commands even when adjacent settings use segmented rows. Check wrap, disabled state, touch targets, TalkBack order, stable keys and contrast. [Material lists](https://m3.material.io/components/lists) · [SegmentedListItem API](https://developer.android.com/reference/kotlin/androidx/compose/material3/SegmentedListItem.composable)

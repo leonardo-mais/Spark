@@ -22,6 +22,14 @@
 - **Secondary screens:** <list, each with its parent>
 - **Routes:** `@Serializable` objects or classes that implement `NavKey`.
 
+### Screen design decisions
+
+| Screen and user context | Primary task and success cue | Component and action placement | Rationale and observable check |
+|---|---|---|---|
+| <screen, when and why it opens> | <outcome the user needs to recognize> | <component, scope of action and location> | <why the choice fits and how to verify it> |
+
+For changes to an existing app, identify the approved screen structure, navigation and flow steps that the design must preserve.
+
 ## 3. Data model and domain entities
 
 | Entity | Attributes | Lifecycle (create, update, archive, delete) | Source (user, seed, catalog) |
