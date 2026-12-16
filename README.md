@@ -1,190 +1,257 @@
 # Spark!
 
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Wear%20OS-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
+<div align="center">
 
-**Spark!** è un template e framework AI-first per lo sviluppo di applicazioni Android (e Wear OS) native in Kotlin e Jetpack Compose.  
-Fornisce uno scheletro applicativo preconfigurato secondo i principi della Clean Architecture e un sistema strutturato di **Rules** e **Skills** (`.agents/`) che guida qualsiasi agente AI dalla raccolta dei requisiti fino alla compilazione e distribuzione dell'APK firmato.
+**Da una semplice richiesta a un'app Android pronta a crescere.**
 
-> Progetto presentato per il **Linux Day 2026** da [Leonardo Maistrello](https://github.com/leonardo-mais) (UI & UX) e [Andrea Sorge](https://github.com/Sorgandri03) (Architecture & Build).
+Un template Kotlin + Jetpack Compose progettato per agenti AI, sviluppatori Android e release continue.
 
----
+[![Stars](https://img.shields.io/github/stars/leonardo-mais/Spark?style=social)](https://github.com/leonardo-mais/Spark/stargazers)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Compose](https://img.shields.io/badge/Jetpack_Compose-Material_3_Expressive-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![Android](https://img.shields.io/badge/Android-API_26+-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 
-## Indice
+[Come funziona](#come-funziona) · [Funzionalità](#cosa-includi) · [Inizia](#inizia) · [Architettura](#architettura) · [Release](#build-test-e-release)
 
-- [Panoramica](#panoramica)
-- [Caratteristiche Principali](#caratteristiche-principali)
-- [Architettura del Sistema](#architettura-del-sistema)
-- [Struttura della Repository](#struttura-della-repository)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Build, Test e Release](#build-test-e-release)
-- [Autori](#autori)
-- [Licenza](#licenza)
+</div>
 
 ---
 
-## Panoramica
+## Perché Spark?
 
-I modelli AI generici tendono a produrre codice Android frammentato, con API deprecate o interfacce utente prive di coerenza visiva. **Spark!** risolve questo problema vincolando l'agente AI attraverso tre livelli:
+Un agente AI può scrivere velocemente molto codice Android. Senza vincoli, però, genera facilmente navigazione incoerente, API deprecate, modelli di stato fragili e interfacce prive di identità.
 
-1. **Knowledge Base Ufficiale Android (`.agents/skills/`)**: documentazione tecnica ufficiale Google su Jetpack Compose, Navigation 3, Adaptive UI, CameraX, Room, LiteRT e performance.
-2. **Skill Custom di Spark!**: moduli prescrittivi che definiscono il design system *Material 3 Expressive*, il supporto *Wear OS* e la pipeline di rilascio continuo.
-3. **Regole Invarianti (`.agents/rules/`)**: vincoli architetturali e procedurali obbligatori (intervista preliminare, sviluppo iterativo per milestone, test unitari e verifica su emulatore).
+**Spark! trasforma il repository in un ambiente guidato da un contratto.**
 
----
+L'agente parte da un'intervista, documenta le decisioni, implementa una milestone alla volta e verifica il risultato con test e controlli sul sistema Android. Tu ottieni un flusso ripetibile invece di una lunga conversazione senza direzione.
 
-## Caratteristiche Principali
-
-- **AI-Agnostic**: compatibile con qualsiasi coding agent che supporti file di istruzioni nel workspace (`AGENTS.md`).
-- **Material 3 Expressive Design System**:
-  - Tipografia variabile basata su *Google Sans Flex* (incluso offline in `res/font`).
-  - Palette semantiche HCT con supporto completo a Dynamic Color (Android 12+) e contrasto adattivo.
-  - Due archetipi visivi selezionabili in fase di setup: **Classic** (sobrio e ad alta densità informativa) e **Impact** (espressivo, con fisica a molla `MotionScheme` e superfici hero).
-- **Offline-First & Zero Lock-in**: persistenza locale tramite Room con esportazione/importazione nativa in formati aperti (JSON/CSV).
-- **Clean Architecture + MVI**: separazione rigorosa tra `domain`, `data` e `ui`, stato immutabile (`StateFlow`) ed effetti one-shot (`Channel`).
-- **Supporto Wear OS Opzionale**: skill e regole dedicate (`spark-wear`) per generare un modulo `:wear` companion o standalone sincronizzato via Wearable Data Layer API.
-- **Release Automation & Obtainium**: script integrato (`./release-agent`) per versionamento semantico, firma APK v2 e generazione automatica del feed JSON per aggiornamenti tramite [Obtainium](https://github.com/ImranR98/Obtainium).
+> Progetto presentato al **Linux Day 2026** da [Leonardo Maistrello](https://github.com/leonardo-mais) e [Andrea Sorge](https://github.com/Sorgandri03).
 
 ---
 
-## Architettura del Sistema
+## Cosa include
 
-### 1. Livello Agente (`.agents/`)
+| Area | Cosa cambia davvero |
+|---|---|
+| **Intervista strutturata** | Visione, MVP, dati, flussi, nome, icona e stile visivo vengono chiariti prima del codice. |
+| **Architettura vincolata** | Clean Architecture, MVI/UDF, Hilt, Navigation 3, Room e osservazione lifecycle. |
+| **Material 3 Expressive** | Google Sans Flex, palette semantiche HCT, motion springs, navigation bars, app bars e componenti adattivi. |
+| **Sistema iterativo** | Implementazione per milestone, test, controllo visuale, verifica OS e correzione dei delta. |
+| **Wear OS opzionale** | Skill e intervista dedicate per companion o standalone, Data Layer, tile e ambient mode. |
+| **Flask opzionale** | Intervista e skill dedicate per portare il progetto su una webapp Flask multi-pane. |
+| **Release automatizzate** | SemVer, APK firmato, checksum, feed Obtainium e deploy su server self-hosted. |
 
-Il comportamento dell'AI è regolato dal file di ingresso [`AGENTS.md`](./AGENTS.md), che carica:
+L'app Android inclusa è un eseguibile **starter**, non un'applicazione di dominio già completa. Include una schermata Home in stile Bento, impostazioni, collegamenti Spark, navigazione type-safe, edge-to-edge e il sistema tema.
 
-| Componente | Percorso | Ruolo |
-| :--- | :--- | :--- |
-| **Planning Interview** | `.agents/rules/planning-interview.md` | Obbliga l'agente a condurre un'intervista strutturata prima di scrivere codice e a generare [`specifications.md`](./specifications.md). |
-| **Planning Wear Interview** | `.agents/rules/planning-wear-interview.md` | Intervista obbligatoria preliminare prima di sviluppare il modulo smartwatch `:wear`. |
-| **Planning Flask Interview** | `.agents/rules/planning-flask-interview.md` | Intervista obbligatoria preliminare per webapp Flask con archetipi A/B e scelta della porta Docker. |
-| **Development Standards** | `.agents/rules/development-standards.md` | Impone Clean Architecture, MVI, Room, Navigation 3 type-safe, Predictive Back e assenza di valori hardcoded. |
-| **Iterative Loop** | `.agents/rules/iterative-development-loop.md` | Divide lo sviluppo in milestone verificabili con build, unit test e controllo UI su emulatore/dispositivo. |
-| **Spark Jetpack** | `.agents/skills/spark-jetpack/SKILL.md` | Specifica i 30 stili tipografici M3 Expressive, i token colore HCT e i componenti UI custom. |
-| **Spark Wear** | `.agents/skills/spark-wear/SKILL.md` | Guida lo sviluppo opzionale di app Wear OS Material 3 e la sincronizzazione telefono-orologio. |
-| **Spark Flask** | `.agents/skills/spark-flask/SKILL.md` | Regole per webapp Flask adattive M3, stile Google Calendar/Tasks, con Jinja2, HTMX e container Docker. |
-| **Spark Flask Port** | `.agents/skills/spark-flask-port/SKILL.md` | Porting automatico dall'app Android Spark! (layout tablet expanded) a webapp Flask. |
-| **Agent Builder** | `.agents/skills/agent-builder/SKILL.md` | Gestisce la pipeline di build, firma crittografica e pubblicazione per Obtainium. |
-| **Android Official Skills** | `.agents/skills/*` | Skill ufficiali Google per API specifiche (`navigation-3`, `adaptive`, `edge-to-edge`, `camerax`, `litert-runtime`, ecc.). |
+---
 
-### 2. Flusso Operativo
+## Come funziona
 
 ```mermaid
 flowchart LR
-    A["Prompt Utente"] --> B["Discovery Interview (grill-me)"]
-    B --> C["Specifiche & Piano (specifications.md)"]
-    C --> D["Sviluppo Iterativo + Test"]
-    D --> E["Release & Deploy (release-agent)"]
+    A["Richiesta dell'utente"] --> B["Discovery interview"]
+    B --> C["specifications.md"]
+    C --> D["Piano approvato"]
+    D --> E["Milestone 1"]
+    E --> F["Test + controllo UI"]
+    F --> G["Specifica verificata"]
+    G --> H["Build + release"]
 ```
+
+La configurazione vive in [`.agents/`](./.agents) e parte da [`AGENTS.md`](./AGENTS.md).
+
+| Componente | Responsabilità |
+|---|---|
+| [`.agents/rules/development-standards.md`](./.agents/rules/development-standards.md) | Architettura, Compose, accessibilità, i18n, sicurezza e build. |
+| [`.agents/rules/planning-interview.md`](./.agents/rules/planning-interview.md) | Discovery interview obbligatoria prima di pianificare app o feature significative. |
+| [`.agents/rules/iterative-development-loop.md`](./.agents/rules/iterative-development-loop.md) | Ciclo di implementazione, test, ispezione visuale e verifica. |
+| [`.agents/rules/planning-wear-interview.md`](./.agents/rules/planning-wear-interview.md) | Processo di progettazione dedicato al modulo Wear OS, attivato solo su richiesta esplicita. |
+| [`.agents/rules/planning-flask-interview.md`](./.agents/rules/planning-flask-interview.md) | Processo di progettazione dedicato a Flask, attivato solo su richiesta esplicita. |
+| [`.agents/rules/agent-builder.md`](./.agents/rules/agent-builder.md) | SemVer, firma APK, feed Obtainium e distribuzione. |
+
+Le skill sotto [`.agents/skills/`](./.agents/skills) includono linee guida Google ufficiali e moduli Spark per Compose, Navigation 3, UI adattiva, Wear OS, Flask, test e release.
 
 ---
 
-## Struttura della Repository
+## Architettura
 
 ```text
-Spark!/
-├── .agents/
-│   ├── rules/                  # Regole obbligatorie per l'agente AI
-│   └── skills/                 # Skill custom Spark! + Skill ufficiali Android
-├── app/
-│   └── src/main/
-│       ├── java/com/example/spark/
-│       │   ├── data/           # Room DB, DAO, DataStore, Repository impl
-│       │   ├── di/             # Moduli Dagger Hilt
-│       │   ├── domain/         # Modelli, Repository interface, UseCase
-│       │   └── ui/             # Theme M3 Expressive, Componenti, Schermate MVI
-│       └── res/                # Font (Google Sans Flex), stringhe, risorse XML
-├── gradle/
-│   └── libs.versions.toml      # Version Catalog centralizzato
-├── scripts/
-│   ├── release.sh              # Script di build, versioning, firma e deploy
-│   └── obtainium-server.py     # Server HTTP locale per distribuzione Obtainium
-├── AGENTS.md                   # Entrypoint di configurazione per gli agenti AI
-├── RELEASE.md                  # Documentazione della pipeline di rilascio
-├── release-agent               # CLI wrapper per il rilascio automatico
-└── specifications.md           # Specifiche tecniche dell'applicazione generata
+app/src/main/java/it/spark/app/
+├── presentation/
+│   ├── common/        Componenti, app bar e transizioni condivise
+│   ├── home/          Starter screen Material 3 Expressive
+│   ├── settings/      Impostazioni e sezione "Built with Spark!"
+│   ├── theme/         Material theme, tipografia e motion scheme
+│   └── MainActivity.kt Navigation 3 type-safe
+└── SparkApp.kt        Application class per Hilt
+```
+
+Il punto di ingresso applicativo usa `NavDisplay`, route `@Serializable` che implementano `NavKey`, transizioni Expressive e Predictive Back. Quando il progetto viene esteso con un dominio reale, la struttura separa `presentation`, `domain` e `data`, mantenendo la dipendenza verso il dominio e Hilt per l'iniezione:
+
+```mermaid
+flowchart TD
+    UI["presentation"] --> DOMAIN["domain"]
+    DATA["data"] --> DOMAIN
+    UI -. "mai accede direttamente" .-> DATA
 ```
 
 ---
 
-## Tech Stack
+## Stack tecnico
 
-- **Linguaggio**: Kotlin `2.0.21` (Coroutines, Flow, Kotlinx Serialization)
-- **UI Framework**: Jetpack Compose (`BOM 2024.12.01`) + Material 3 Expressive (`1.4.0-alpha10`)
-- **Architettura**: Clean Architecture + MVI (Model-View-Intent)
-- **Dependency Injection**: Dagger Hilt `2.51.1` + KSP
-- **Navigazione**: Jetpack Navigation 3 (`1.0.0`) type-safe + Predictive Back
-- **Persistenza Locale**: Jetpack Room `2.6.1` + Preferences DataStore
-- **Background**: WorkManager `2.10.0`
-- **Testing**: JUnit 4, Kotlinx Coroutines Test, Turbine, Compose UI Test
-- **Build System**: Gradle `8.9.1` (Kotlin DSL + Version Catalog)
+| Tecnologia | Versione |
+|---|---:|
+| Kotlin | 2.2.21 |
+| Android Gradle Plugin | 9.1.0 |
+| Jetpack Compose BOM | 2026.11.01 |
+| Material 3 | 1.5.0 |
+| Navigation 3 | 1.0.0 |
+| Hilt | 2.61 |
+| Room | 2.8.4 |
+| Kotlin Coroutines | 1.9.0 |
+| Kotlin Serialization | 1.7.3 |
+| WorkManager | 2.10.0 |
+| JUnit / Coroutines Test / Turbine | Preconfigurati |
+
+La configurazione Android è centralizzata in [`app/build.gradle.kts`](./app/build.gradle.kts):
+
+- **minSdk:** 26
+- **targetSdk:** 35
+- **compileSdk:** 37
+- **JDK:** 17
+- **namespace:** `it.spark.app`
+- **APK:** copiato automaticamente in `apk/`
 
 ---
 
-## Getting Started
+## Inizia
 
 ### Prerequisiti
 
-- **JDK 17** o superiore
-- **Android SDK** (API 35 / Android 15, minSdk 26)
-- Un ambiente o assistente AI compatibile con le regole di workspace (`AGENTS.md`)
+- JDK 17
+- Android SDK con API 37
+- Android Studio o un ambiente compatibile con Gradle
+- Un coding agent che legga [`AGENTS.md`](./AGENTS.md)
 
-### Utilizzo del Template
-
-1. **Crea la repository**: clicca su **"Use this template"** su GitHub oppure clona il progetto:
-   ```bash
-   git clone https://github.com/<tuo-username>/spark.git
-   cd spark
-   ```
-2. **Avvia il tuo Agente AI**: apri la cartella del progetto nel tuo IDE/agente e descrivi l'applicazione che vuoi realizzare:
-   > *"Voglio creare un ricettario digitale offline con ricalcolo automatico delle dosi per porzione ed esportazione JSON."*
-3. **Rispondi all'intervista di pianificazione**: l'agente definirà con te le funzionalità MVP, il modello dati, i flussi di navigazione e lo stile visivo (**Classic** o **Impact**).
-4. **Approva il piano**: una volta generato e approvato [`specifications.md`](./specifications.md), l'agente implementerà l'app milestone dopo milestone.
-
----
-
-## Build, Test e Release
-
-### Comandi Gradle Standard
+### Avvia il progetto
 
 ```bash
-# Eseguire gli unit test
-./gradlew testDebugUnitTest
-
-# Compilare l'APK di debug (copiato automaticamente in apk/)
+git clone https://github.com/leonardo-mais/Spark.git
+cd Spark
 ./gradlew assembleDebug
 ```
 
-### Rilascio con `release-agent`
+Oppure usa **Use this template** su GitHub, crea la tua repository e descrivi all'agente cosa vuoi costruire:
 
-Lo script `./release-agent` incrementa automaticamente `versionCode` e `versionName`, esegue i test, compila e firma l'APK in modalità release e aggiorna `version.json` per Obtainium:
+> Voglio creare un ricettario offline con dosi proporzionali alle porzioni, categorie, ricerca e export JSON.
+
+L'agente deve prima:
+
+1. condurre l'intervista di discovery;
+2. proporzionare visione, MVP e architettura;
+3. creare `specifications.md`;
+4. attendere l'approvazione del piano;
+5. implementare milestone verificabili.
+
+Nessun codice viene scritto prima che requisiti e decisioni siano chiari.
+
+---
+
+## Build, test e release
+
+### Sviluppo locale
 
 ```bash
-# Rilascio patch (es. 0.1.0 -> 0.1.1)
-./release-agent patch -m "Fix calcolo proporzioni ingredienti"
+# Unit test
+./gradlew testDebugUnitTest
 
-# Rilascio minor (es. 0.1.1 -> 0.2.0)
-./release-agent minor -m "Aggiunto export JSON e filtri categorie"
-
-# Rilascio major (es. 0.2.0 -> 1.0.0)
-./release-agent major -m "Prima release stabile"
+# APK debug
+./gradlew assembleDebug
 ```
 
-Per configurare il keystore di firma, il server self-hosted (Caddy + Tailscale) e Obtainium, consulta [`RELEASE.md`](./RELEASE.md).
+La task Gradle copia gli artefatti nella directory root `apk/`, con un nome che include app, versione, versione del codice e build type.
+
+### Release continua
+
+La pipeline di [release](./RELEASE.md) usa [`release-agent`](./release-agent) come unico entry point:
+
+```bash
+./release-agent patch -m "Correzione visuale e accessibilità"
+./release-agent minor -m "Aggiunte nuove funzionalità"
+./release-agent major -m "Prima release stabile"
+./release-agent 1.5.0 -m "Milestone pubblica"
+```
+
+Il comando aggiorna le informazioni in [`version.properties`](./version.properties), esegue i test, crea l'APK release firmato, genera checksum e feed Obtainium e può pubblicare i file su un server Caddy/Tailscale.
+
+> Le credenziali di firma e il server di distribuzione devono vivere in variabili d'ambiente o in `.env`. Non devono mai essere commitate.
+
+Per il setup completo consulta [RELEASE.md](./RELEASE.md).
+
+---
+
+## Struttura della repository
+
+```text
+Spark/
+├── .agents/                 Regole e skill per coding agent
+├── app/                     Applicazione Android single-module
+├── gradle/                  Version catalog centralizzato
+├── scripts/                 Pipeline di release
+├── apk/                     APK generati
+├── AGENTS.md                Istruzioni principali del progetto
+├── RELEASE.md               Documentazione Obtainium e deploy
+├── release-agent            Wrapper della pipeline
+└── version.properties       Versione semantica e versionCode
+```
 
 ---
 
 ## Autori
 
-- **Leonardo Maistrello** — *UI, UX & Design System* — [@leonardo-mais](https://github.com/leonardo-mais)
-- **Andrea Sorge** — *Architecture, Build & Release Pipeline* — [@Sorgandri03](https://github.com/Sorgandri03)
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/leonardo-mais">
+        <img src="https://github.com/leonardo-mais.png" width="96px;" alt="Leonardo Maistrello"/><br />
+        <sub><b>Leonardo Maistrello</b></sub>
+      </a><br />
+      UI & UX
+    </td>
+    <td align="center">
+      <a href="https://github.com/Sorgandri03">
+        <img src="https://github.com/Sorgandri03.png" width="96px;" alt="Andrea Sorge"/><br />
+        <sub><b>Andrea Sorge</b></sub>
+      </a><br />
+      Architecture & Build
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## Licenza
 
-Distribuito sotto licenza **Apache License 2.0**. Vedi il file [`LICENSE`](./LICENSE) per il testo completo.  
-Le skill ufficiali Android in `.agents/skills/` sono soggette alle rispettive licenze indicate in [`.agents/skills/ATTRIBUTION.md`](./.agents/skills/ATTRIBUTION.md).
+Distribuito sotto [Apache License 2.0](./LICENSE).
+
+Le skill ufficiali Google incluse nel progetto sono soggette alle rispettive licenze indicate nella documentazione di [`.agents/skills/`](./.agents/skills).
+
+---
+
+## Stelle
+
+Se Spark! rende più facile costruire app Android con gli agenti AI, lasciagli una stella su GitHub.
+
+[![GitHub Stars](https://img.shields.io/github/stars/leonardo-mais/Spark?style=for-the-badge&label=Star%20su%20GitHub&color=6750A4)](https://github.com/leonardo-mais/Spark/stargazers)
+
+**Conteggio attuale: 3 stelle su GitHub** — il badge sopra si aggiorna automaticamente.
+
+<p align="center">
+  <a href="https://star-history.com/#leonardo-mais/Spark&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=leonardo-mais/Spark&type=Date&theme=dark" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=leonardo-mais/Spark&type=Date" />
+    </picture>
+  </a>
+</p>
